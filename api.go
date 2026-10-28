@@ -75,7 +75,7 @@ func caseJSON(cs CaseRow) map[string]any {
 	return map[string]any{
 		"id": cs.ID, "title": cs.Title, "description": cs.Description, "status": cs.Status,
 		"image_count": cs.ImageCount, "face_count": cs.FaceCount, "processed_count": cs.ProcessedCount,
-		"owner": cs.IsOwner,
+		"owner":      cs.IsOwner,
 		"created_at": cs.CreatedAt.UTC().Format(time.RFC3339),
 	}
 }

@@ -12,7 +12,16 @@ func loadTemplates(dir string, st *I18nStore) (*template.Template, error) {
 	funcs := template.FuncMap{
 		"bytes": humanBytes,
 		"add":   func(a, b int) int { return a + b },
-		"pct":   func(done, total int) int { if total <= 0 { return 0 }; p := done * 100 / total; if p > 100 { p = 100 }; return p },
+		"pct": func(done, total int) int {
+			if total <= 0 {
+				return 0
+			}
+			p := done * 100 / total
+			if p > 100 {
+				p = 100
+			}
+			return p
+		},
 	}
 	return template.New("").Funcs(funcs).ParseGlob(filepath.Join(dir, "*.html"))
 }

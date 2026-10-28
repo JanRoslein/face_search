@@ -813,7 +813,7 @@ func TestMyStats(t *testing.T) {
 	caseID := itCreateCase(t, c, "IT stats "+u)
 	tok := itAPIToken(t, itUserID(t, u))
 
-	multi, _ := os.ReadFile("test_images/faces_test.webp")       // 5 faces
+	multi, _ := os.ReadFile("test_images/faces_test.webp")        // 5 faces
 	single, _ := os.ReadFile("test_images/face_to_identify.webp") // 1 face
 	zb := itBuildZip(t, map[string][]byte{"a.webp": multi, "b.webp": single})
 	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
