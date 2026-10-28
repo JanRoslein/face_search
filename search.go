@@ -174,8 +174,8 @@ func (s *searchQuery) createSearchRun(userID int64) (string, error) {
 	}
 
 	rows, err := tx.Query(`SELECT f.id FROM faces f JOIN images i ON i.id=f.image_id
-		WHERE i.case_id = ANY($2::uuid[]) AND 1 - (f.embedding <=> $3::vector) >= 0.05
-		ORDER BY f.embedding <=> $3 ASC LIMIT $4`, queryEmb, s.CaseIDs, vecLiteral(queryEmb), s.TopK)
+		WHERE i.case_id = ANY($1::uuid[]) AND 1 - (f.embedding <=> $2::vector) >= 0.05
+		ORDER BY f.embedding <=> $2 ASC LIMIT $3`, s.CaseIDs, vecLiteral(queryEmb), s.TopK)
 	if err != nil {
 		return "", err
 	}

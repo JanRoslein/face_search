@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
+	"encoding/json"
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -485,6 +486,70 @@ func TestMultiFileUpload(t *testing.T) {
 	if faces != 6 {
 		t.Fatalf("multi-file extracted %d faces (want 6)", faces)
 	}
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
+
+func TestSearchByFaceAndProbe(t *testing.T) {
+	c, u := itNewUser(t, "IT Search")
+	caseID := itCreateCase(t, c, "IT search "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, _ := os.ReadFile("test_images/faces_test.webp") // 5 faces to search within
+	zb := itBuildZip(t, map[string][]byte{"faces_test.webp": multi})
+	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
+		t.Fatalf("upload %d", sc)
+	}
+	itWaitReady(t, caseID, 90*time.Second)
+
+	// pick one stored face as the query
+	var qFace string
+	db.Pool.QueryRow(`SELECT f.id FROM faces f JOIN images i ON i.id=f.image_id WHERE i.case_id=$1 LIMIT 1`, caseID).Scan(&qFace)
+
+	// search by existing face id via API
+	payload := fmt.Sprintf(`{"case_ids":["%s"],"query_face_id":"%s","top_k":5}`, caseID, qFace)
+	req, _ := http.NewRequest("POST", itBase+"/api/v1/searches", strings.NewReader(payload))
+	req.Header.Set("Authorization", "Bearer "+tok)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var created struct {
+		RunID    string `json:"run_id"`
+		HitCount int    `json:"hit_count"`
+	}
+	json.NewDecoder(resp.Body).Decode(&created)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusCreated || created.RunID == "" {
+		t.Fatalf("search create status=%d run=%q", resp.StatusCode, created.RunID)
+	}
+	// a face searching itself must be a top hit (cosine ~1.0 => high score)
+	var topScore float64
+	db.Pool.QueryRow(`SELECT max(score) FROM search_hits WHERE run_id=$1`, created.RunID).Scan(&topScore)
+	if topScore < 0.9 {
+		t.Fatalf("self-search top score=%.3f (want >=0.9)", topScore)
+	}
+
+	// search by a fresh probe image (the single-face photo) — must create a run + hits
+	single, _ := os.ReadFile("test_images/face_to_identify.webp")
+	payload = fmt.Sprintf(`{"case_ids":["%s"],"probe_b64":"%s","top_k":5}`,
+		caseID, base64.StdEncoding.EncodeToString(single))
+	req2, _ := http.NewRequest("POST", itBase+"/api/v1/searches", strings.NewReader(payload))
+	req2.Header.Set("Authorization", "Bearer "+tok)
+	req2.Header.Set("Content-Type", "application/json")
+	resp2, err := http.DefaultClient.Do(req2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var created2 struct{ RunID string `json:"run_id"` }
+	json.NewDecoder(resp2.Body).Decode(&created2)
+	resp2.Body.Close()
+	if resp2.StatusCode != http.StatusCreated || created2.RunID == "" {
+		t.Fatalf("probe search status=%d", resp2.StatusCode)
+	}
+
 	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
 	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
