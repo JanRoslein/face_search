@@ -296,6 +296,14 @@ func APIUntagFace(c *gin.Context) {
 	c.JSON(200, gin.H{"tagged": false})
 }
 
+func APIMyStats(c *gin.Context) {
+	u := apiUser(c)
+	images, withFaces, faces := userFaceStats(u.ID)
+	cases, _ := listAccessibleCases(u.ID)
+	c.JSON(200, gin.H{"cases": len(cases), "images": images,
+		"images_with_faces": withFaces, "faces": faces})
+}
+
 func APIStats(c *gin.Context) {
 	u := apiUser(c)
 	if u.Role != "admin" {

@@ -102,6 +102,7 @@ func newRouter() *gin.Engine {
 		api.GET("/searches/:id/download", DownloadHandler)
 		api.POST("/faces/:id/tag", APITagFace)
 		api.DELETE("/faces/:id/tag", APIUntagFace)
+		api.GET("/my-stats", APIMyStats)
 		api.GET("/stats", APIStats)
 	}
 

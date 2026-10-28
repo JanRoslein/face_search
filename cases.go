@@ -75,6 +75,21 @@ func listAccessibleCases(userID int64) ([]CaseRow, error) {
 	return out, rows.Err()
 }
 
+// userFaceStats aggregates image/face counts over all cases accessible to userID.
+func userFaceStats(userID int64) (images, withFaces, faces int64) {
+	cases, _ := listAccessibleCases(userID)
+	if len(cases) == 0 {
+		return 0, 0, 0
+	}
+	ids := make([]string, 0, len(cases))
+	for _, cs := range cases {
+		ids = append(ids, cs.ID)
+	}
+	db.Pool.QueryRow(`SELECT count(*), count(*) FILTER (WHERE face_count > 0), coalesce(sum(face_count),0)::bigint
+		FROM images WHERE case_id = ANY($1::uuid[])`, ids).Scan(&images, &withFaces, &faces)
+	return images, withFaces, faces
+}
+
 // ---------- dashboard ----------
 
 func DashboardPage(c *gin.Context) {
@@ -88,11 +103,15 @@ func DashboardPage(c *gin.Context) {
 			sharedCount++
 		}
 	}
+	imagesN, withFacesN, facesN := userFaceStats(u.ID)
 	renderPage(c, 200, "dashboard", gin.H{
-		"Cases":       cases,
-		"MyCount":     myCount,
-		"SharedCount": sharedCount,
-		"Err":         c.Query("err"),
+		"Cases":           cases,
+		"MyCount":         myCount,
+		"SharedCount":     sharedCount,
+		"ImagesWithFaces": withFacesN,
+		"TotalFaces":      facesN,
+		"TotalImages":     imagesN,
+		"Err":             c.Query("err"),
 	})
 }
 

@@ -807,3 +807,48 @@ func TestCaseProgressStatus(t *testing.T) {
 	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
+
+func TestMyStats(t *testing.T) {
+	c, u := itNewUser(t, "IT Stats")
+	caseID := itCreateCase(t, c, "IT stats "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, _ := os.ReadFile("test_images/faces_test.webp")       // 5 faces
+	single, _ := os.ReadFile("test_images/face_to_identify.webp") // 1 face
+	zb := itBuildZip(t, map[string][]byte{"a.webp": multi, "b.webp": single})
+	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
+		t.Fatalf("upload %d", sc)
+	}
+	itWaitReady(t, caseID, 90*time.Second)
+
+	req, _ := http.NewRequest("GET", itBase+"/api/v1/my-stats", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	var st struct {
+		Cases           int   `json:"cases"`
+		Images          int64 `json:"images"`
+		ImagesWithFaces int64 `json:"images_with_faces"`
+		Faces           int64 `json:"faces"`
+	}
+	json.Unmarshal(b, &st)
+	if resp.StatusCode != 200 || st.Cases < 1 || st.Images != 2 || st.ImagesWithFaces != 2 || st.Faces != 6 {
+		t.Fatalf("my-stats=%+v status=%d (want cases>=1 images=2 with_faces=2 faces=6)", st, resp.StatusCode)
+	}
+
+	// dashboard HTML must show the same numbers in stat cards
+	resp2, _ := c.Get(itBase + "/")
+	b2, _ := io.ReadAll(resp2.Body)
+	resp2.Body.Close()
+	if !strings.Contains(string(b2), "stat-images-with-faces") || !strings.Contains(string(b2), ">6<") {
+		t.Fatalf("dashboard missing stat cards (images_with_faces / faces=6)")
+	}
+
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
