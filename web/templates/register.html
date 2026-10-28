@@ -1,26 +1,26 @@
 {{define "register"}}
 {{template "head" .}}
-<div class="auth-wrap">
-  <div class="card auth-card glow-card">
-    <h1>{{.L.T "reg_title"}}</h1>
-    {{if .Err}}<div class="banner banner-error">{{.L.P "err" .Err}}</div>{{end}}
+<div class="max-w-sm mx-auto mt-10">
+  <div class="card-elevated card-pad">
+    <h1 class="text-2xl font-bold">{{.L.T "reg_title"}}</h1>
+    {{if .Err}}<div class="banner-error">{{.L.P "err" .Err}}</div>{{end}}
     <form method="post" action="/register">
-      <label>{{.L.T "username_label"}}
-        <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="off" required value="{{.FlashUser}}" autofocus>
-        <small class="muted">{{.L.T "reg_username_hint"}}</small>
+      <label class="form-field"><span class="form-label">{{.L.T "username_label"}}</span>
+        <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="off" required value="{{.FlashUser}}" autofocus class="form-input">
+        <small class="muted text-xs">{{.L.T "reg_username_hint"}}</small>
       </label>
-      <label>{{.L.T "display_name_label"}}
-        <input type="text" name="display_name" maxlength="60">
+      <label class="form-field"><span class="form-label">{{.L.T "display_name_label"}}</span>
+        <input type="text" name="display_name" maxlength="60" class="form-input">
       </label>
-      <label>{{.L.T "password_label"}}
-        <input type="password" name="password" minlength="8" autocomplete="new-password" required>
+      <label class="form-field"><span class="form-label">{{.L.T "password_label"}}</span>
+        <input type="password" name="password" minlength="8" autocomplete="new-password" required class="form-input">
       </label>
-      <label>{{.L.T "password2_label"}}
-        <input type="password" name="password2" minlength="8" autocomplete="new-password" required>
+      <label class="form-field"><span class="form-label">{{.L.T "password2_label"}}</span>
+        <input type="password" name="password2" minlength="8" autocomplete="new-password" required class="form-input">
       </label>
-      <button class="btn btn-primary btn-block">{{.L.T "reg_submit"}}</button>
+      <button class="btn btn-filled w-full">{{.L.T "reg_submit"}}</button>
     </form>
-    <p class="muted center"><a href="/login">← {{.L.T "login"}}</a></p>
+    <p class="muted text-sm text-center mt-4"><a href="/login" style="color:rgb(var(--c-primary))">← {{.L.T "login"}}</a></p>
   </div>
 </div>
 {{template "pagefoot" .}}

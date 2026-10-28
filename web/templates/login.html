@@ -1,20 +1,20 @@
 {{define "login"}}
 {{template "head" .}}
-<div class="auth-wrap">
-  <div class="card auth-card glow-card">
-    <h1>{{.L.T "login_title"}}</h1>
-    <p class="muted">{{.L.T "login_subtitle"}}</p>
-    {{if .Err}}<div class="banner banner-error">{{.L.P "err" .Err}}</div>{{end}}
+<div class="max-w-sm mx-auto mt-10">
+  <div class="card-elevated card-pad">
+    <h1 class="text-2xl font-bold">{{.L.T "login_title"}}</h1>
+    <p class="muted text-sm mt-1 mb-4">{{.L.T "login_subtitle"}}</p>
+    {{if .Err}}<div class="banner-error">{{.L.P "err" .Err}}</div>{{end}}
     <form method="post" action="/login">
-      <label>{{.L.T "username_label"}}
-        <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="username" required value="{{.FlashUser}}" autofocus>
+      <label class="form-field"><span class="form-label">{{.L.T "username_label"}}</span>
+        <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="username" required value="{{.FlashUser}}" autofocus class="form-input">
       </label>
-      <label>{{.L.T "password_label"}}
-        <input type="password" name="password" autocomplete="current-password" required>
+      <label class="form-field"><span class="form-label">{{.L.T "password_label"}}</span>
+        <input type="password" name="password" autocomplete="current-password" required class="form-input">
       </label>
-      <button class="btn btn-primary btn-block">{{.L.T "login_submit"}}</button>
+      <button class="btn btn-filled w-full">{{.L.T "login_submit"}}</button>
     </form>
-    <p class="muted center"><a href="/register">{{.L.T "register"}} →</a></p>
+    <p class="muted text-sm text-center mt-4"><a href="/register" style="color:rgb(var(--c-primary))">{{.L.T "register"}} →</a></p>
   </div>
 </div>
 {{template "pagefoot" .}}
