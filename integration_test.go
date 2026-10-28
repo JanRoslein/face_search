@@ -1,0 +1,282 @@
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"net/http/cookiejar"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	httptest "net/http/httptest"
+)
+
+var itBase string
+
+func newTestServer(h http.Handler) *httptest.Server { return httptest.NewServer(h) }
+
+// depsReachable probes Postgres and the Python service with short timeouts.
+func depsReachable(dsn, pyURL string) (bool, bool) {
+	dbOK := false
+	if p, err := sql.Open("pgx", dsn); err == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		dbOK = p.PingContext(ctx) == nil
+		cancel()
+		p.Close()
+	}
+	pyOK := false
+	c := http.Client{Timeout: 3 * time.Second}
+	if resp, err := c.Get(pyURL + "/health"); err == nil {
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		pyOK = resp.StatusCode == 200 && strings.Contains(string(b), `"models_loaded":true`)
+	}
+	return dbOK, pyOK
+}
+
+func TestMain(m *testing.M) {
+	dsn := envOr("FS_TEST_DSN", "postgres://face_search:secret@localhost:5432/face_search?sslmode=disable")
+	pyURL := strings.TrimRight(envOr("FS_PY_URL", "http://127.0.0.1:8001"), "/")
+
+	dbOK, pyOK := depsReachable(dsn, pyURL)
+	if !dbOK || !pyOK {
+		fmt.Printf("SKIP integration tests (postgres=%v python=%v)\n", dbOK, pyOK)
+		os.Exit(0)
+	}
+
+	dataDir, err := os.MkdirTemp("", "fs-it-*")
+	if err != nil {
+		panic(err)
+	}
+
+	gin.SetMode(gin.TestMode)
+	cfg = Config{DSN: dsn, PythonURL: pyURL, DataDir: dataDir,
+		TemplatesDir: "./web/templates", I18nDir: "./web/i18n", StaticDir: "./web/static",
+		SessionDays: 30, CSRFHours: 24, Workers: 3}
+
+	db, err = OpenDB(dsn)
+	if err != nil {
+		panic(err)
+	}
+	if err := db.ApplySchema("./schema.sql"); err != nil {
+		panic(err)
+	}
+	i18n, err = LoadI18n(cfg.I18nDir)
+	if err != nil {
+		panic(err)
+	}
+	tmpl, err = loadTemplates(cfg.TemplatesDir, i18n)
+	if err != nil {
+		panic(err)
+	}
+	// IMPORTANT: assign to the package-level GLOBAL `workers` (declared in main.go) —
+	// ingestMultipart (upload.go:331) and probe search (search.go:130) call workers.* on it.
+	// A local variable here would leave the global nil and uploads would panic.
+	workers = NewWorkerPool(db, cfg.PythonURL, cfg.Workers)
+	workers.Start()
+
+	srv := newTestServer(newRouter())
+	itBase = srv.URL
+
+	code := m.Run()
+	// NOTE: no defers in TestMain — os.Exit skips them. Tear down explicitly after the run.
+	srv.Close()
+	db.Close()
+	os.RemoveAll(dataDir)
+	os.Exit(code)
+}
+
+// ---- helpers (used by all feature tests) ----
+
+func itRegister(t *testing.T, username, password, display string) *http.Client {
+	t.Helper()
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar, Timeout: 30 * time.Second}
+	form := url.Values{"username": {username}, "password": {password},
+		"password2": {password}, "display_name": {display}}
+	resp, err := c.PostForm(itBase+"/register", form)
+	if err != nil {
+		t.Fatalf("register: %v", err)
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	if resp.StatusCode != http.StatusFound {
+		t.Fatalf("register status=%d (want 302)", resp.StatusCode)
+	}
+	return c
+}
+
+func itLogin(t *testing.T, username, password string) *http.Client {
+	t.Helper()
+	jar, _ := cookiejar.New(nil)
+	c := &http.Client{Jar: jar, Timeout: 30 * time.Second}
+	form := url.Values{"username": {username}, "password": {password}}
+	resp, err := c.PostForm(itBase+"/login", form)
+	if err != nil {
+		t.Fatalf("login: %v", err)
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	if resp.StatusCode != http.StatusFound {
+		t.Fatalf("login status=%d (want 302)", resp.StatusCode)
+	}
+	return c
+}
+
+// itNewUser creates a user DIRECTLY in the DB (argon2 hash) and returns an already-logged-in
+// client plus the username. Use this for every test that is NOT about registration: /register
+// is rate-limited to 3 attempts per IP per hour (auth.go registerLimiter), and one `go test`
+// run performs ~10 registrations from 127.0.0.1, so only Task 4 may use the real endpoint.
+func itNewUser(t *testing.T, display string) (*http.Client, string) {
+	t.Helper()
+	u := itUniqueUser(t)
+	hash, err := hashPassword("password123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Pool.Exec(`INSERT INTO users (username, password_hash, display_name) VALUES ($1,$2,$3)`,
+		u, hash, display); err != nil {
+		t.Fatal(err)
+	}
+	return itLogin(t, u, "password123"), u
+}
+
+// itCreateCase posts to the web endpoint and returns the new case id from the redirect.
+func itCreateCase(t *testing.T, c *http.Client, title string) string {
+	t.Helper()
+	form := url.Values{"title": {title}, "description": {"it"}}
+	resp, err := c.PostForm(itBase+"/cases", form)
+	if err != nil {
+		t.Fatalf("create case: %v", err)
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	loc := resp.Header.Get("Location")
+	if !strings.HasPrefix(loc, "/case/") {
+		t.Fatalf("create case redirect=%q (want /case/<id>)", loc)
+	}
+	return strings.TrimPrefix(loc, "/case/")
+}
+
+// itBuildZip builds an in-memory zip from name->bytes entries.
+func itBuildZip(t *testing.T, files map[string][]byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, data := range files {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := w.Write(data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	zw.Close()
+	return buf.Bytes()
+}
+
+// itUploadZip posts a zip to the API upload endpoint using Bearer auth.
+func itUploadZip(t *testing.T, token string, caseID string, zipBytes []byte) int {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, _ := mw.CreateFormFile("files", "batch.zip")
+	fw.Write(zipBytes)
+	mw.Close()
+	req, _ := http.NewRequest("POST", itBase+"/api/v1/cases/"+caseID+"/images", &body)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("upload: %v", err)
+	}
+	defer resp.Body.Close()
+	io.Copy(io.Discard, resp.Body)
+	return resp.StatusCode
+}
+
+// itWaitReady polls the DB until the case is 'ready' (or times out), returns face count.
+func itWaitReady(t *testing.T, caseID string, timeout time.Duration) int {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		var status string
+		var faces int
+		db.Pool.QueryRow(`SELECT status FROM cases WHERE id=$1`, caseID).Scan(&status)
+		if status == "ready" || status == "error" {
+			db.Pool.QueryRow(`SELECT count(*) FROM faces f JOIN images i ON i.id=f.image_id WHERE i.case_id=$1`, caseID).Scan(&faces)
+			return faces
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	t.Fatalf("case %s not ready within %v", caseID, timeout)
+	return 0
+}
+
+// itAPIToken creates a raw Bearer token directly in the DB for user id and returns it.
+func itAPIToken(t *testing.T, userID int64) string {
+	t.Helper()
+	raw := "fsk_" + randomHex(32)
+	sum := sha256sum(raw)
+	_, err := db.Pool.Exec(`INSERT INTO api_tokens (user_id, name, token_hash) VALUES ($1,'it',$2)`,
+		userID, sum)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return raw
+}
+
+func sha256sum(s string) string {
+	h := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(h[:])
+}
+
+// itUserID looks up a user id by username.
+func itUserID(t *testing.T, username string) int64 {
+	t.Helper()
+	var id int64
+	if err := db.Pool.QueryRow(`SELECT id FROM users WHERE username=$1`, username).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	return id
+}
+
+// itUniqueUser returns a fresh 6-digit username not yet in the DB.
+func itUniqueUser(t *testing.T) string {
+	t.Helper()
+	for i := 0; i < 100; i++ {
+		u := fmt.Sprintf("%06d", (time.Now().UnixNano()/1e6+int64(i*7919))%1_000_000)
+		var n int
+		db.Pool.QueryRow(`SELECT count(*) FROM users WHERE username=$1`, u).Scan(&n)
+		if n == 0 {
+			return u
+		}
+	}
+	t.Fatal("could not find unique username")
+	return ""
+}
+
+// TestBootSmoke proves the harness wired globals + router correctly.
+func TestBootSmoke(t *testing.T) {
+	resp, err := http.Get(itBase + "/login")
+	if err != nil {
+		t.Fatalf("GET /login: %v", err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 || !strings.Contains(string(b), "password") {
+		t.Fatalf("/login status=%d len=%d (want 200 + login form)", resp.StatusCode, len(b))
+	}
+}
