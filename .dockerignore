@@ -1,0 +1,6 @@
+.git
+.hermes
+node_modules
+data
+test_images
+*.md
