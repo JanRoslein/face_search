@@ -118,14 +118,14 @@ func CreateCaseHandler(c *gin.Context) {
 // ---------- case detail ----------
 
 type FaceRow struct {
-	ID       string
-	ImageID  string
-	BBoxX    int
-	BBoxY    int
-	BBoxW    int
-	BBoxH    int
-	Score    float64
-	Tagged   bool
+	ID        string
+	ImageID   string
+	BBoxX     int
+	BBoxY     int
+	BBoxW     int
+	BBoxH     int
+	Score     float64
+	Tagged    bool
 	Landmarks string
 }
 

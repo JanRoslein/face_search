@@ -69,16 +69,16 @@ func FacesPickerHandler(c *gin.Context) {
 	}
 	defer rows.Close()
 	type faceOut struct {
-		ID     string `json:"id"`
-		Img    string `json:"img"`
-		File   string `json:"file"`
-		W      int    `json:"w"`
-		H      int    `json:"h"`
-		BBoxX  int    `json:"bx"`
-		BBoxY  int    `json:"by"`
-		BBoxW  int    `json:"bw"`
-		BBoxH  int    `json:"bh"`
-		Score  float64 `json:"score"`
+		ID    string  `json:"id"`
+		Img   string  `json:"img"`
+		File  string  `json:"file"`
+		W     int     `json:"w"`
+		H     int     `json:"h"`
+		BBoxX int     `json:"bx"`
+		BBoxY int     `json:"by"`
+		BBoxW int     `json:"bw"`
+		BBoxH int     `json:"bh"`
+		Score float64 `json:"score"`
 	}
 	out := []faceOut{}
 	for rows.Next() {
@@ -92,11 +92,11 @@ func FacesPickerHandler(c *gin.Context) {
 // ---------- run creation (shared by web + API) ----------
 
 type searchQuery struct {
-	CaseIDs      []string
-	QueryFaceID  string // face:<uuid> from an existing case
-	ProbeBytes   []byte // or a new probe image
-	ProbeName    string
-	TopK         int
+	CaseIDs     []string
+	QueryFaceID string // face:<uuid> from an existing case
+	ProbeBytes  []byte // or a new probe image
+	ProbeName   string
+	TopK        int
 }
 
 // createSearchRun validates access, resolves the query embedding and stores run+hits.
@@ -264,10 +264,10 @@ func SearchResultsPage(c *gin.Context) {
 	u := currentUser(c)
 	runID := c.Param("id")
 	var (
-		userID  int64
-		source  string
+		userID    int64
+		source    string
 		threshold float64
-		hitCount int
+		hitCount  int
 		createdAt time.Time
 	)
 	err := db.Pool.QueryRow(`SELECT user_id, query_source, threshold, hit_count, created_at FROM search_runs WHERE id=$1`, runID).
@@ -322,11 +322,11 @@ func SearchResultsPage(c *gin.Context) {
 	}
 
 	renderPage(c, 200, "search_results", gin.H{
-		"Run":        gin.H{"ID": runID, "Source": source, "Threshold": threshold, "HitCount": hitCount, "CreatedAt": createdAt},
-		"Hits":       hits,
-		"QueryURL":   queryURL,
-		"QueryBBox":  qBBox,
-		"HasQBox":    hasQBox,
+		"Run":       gin.H{"ID": runID, "Source": source, "Threshold": threshold, "HitCount": hitCount, "CreatedAt": createdAt},
+		"Hits":      hits,
+		"QueryURL":  queryURL,
+		"QueryBBox": qBBox,
+		"HasQBox":   hasQBox,
 	})
 }
 

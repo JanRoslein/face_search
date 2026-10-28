@@ -7,8 +7,8 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
-	"encoding/json"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -397,7 +397,7 @@ func TestZipUploadExtractEmbed(t *testing.T) {
 	caseID := itCreateCase(t, c, "IT e2e "+u)
 	tok := itAPIToken(t, itUserID(t, u))
 
-	multi, err := os.ReadFile("test_images/faces_test.webp")      // 5 faces
+	multi, err := os.ReadFile("test_images/faces_test.webp") // 5 faces
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -543,7 +543,9 @@ func TestSearchByFaceAndProbe(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var created2 struct{ RunID string `json:"run_id"` }
+	var created2 struct {
+		RunID string `json:"run_id"`
+	}
 	json.NewDecoder(resp2.Body).Decode(&created2)
 	resp2.Body.Close()
 	if resp2.StatusCode != http.StatusCreated || created2.RunID == "" {

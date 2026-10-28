@@ -114,9 +114,9 @@ func loadSession(c *gin.Context) (*Session, error) {
 // ---------- rate limiting (login/register brute-force protection) ----------
 
 type rateLimiter struct {
-	mu   sync.Mutex
-	hits map[string][]time.Time
-	limit int
+	mu     sync.Mutex
+	hits   map[string][]time.Time
+	limit  int
 	window time.Duration
 }
 
@@ -164,7 +164,7 @@ func (r *rateLimiter) Allow(key string) bool {
 }
 
 var (
-	loginLimiter  = newRateLimiter(5, 10*time.Minute)   // per ip+username
+	loginLimiter    = newRateLimiter(5, 10*time.Minute) // per ip+username
 	registerLimiter = newRateLimiter(3, time.Hour)      // per IP
 )
 

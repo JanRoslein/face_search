@@ -270,7 +270,9 @@ func APISearchGet(c *gin.Context) {
 func APITagFace(c *gin.Context) {
 	u := apiUser(c)
 	faceID := c.Param("id")
-	var body struct{ Note string `json:"note"` }
+	var body struct {
+		Note string `json:"note"`
+	}
 	c.ShouldBindJSON(&body)
 	var caseID string
 	if err := db.Pool.QueryRow(`SELECT i.case_id FROM faces f JOIN images i ON i.id=f.image_id WHERE f.id=$1`, faceID).Scan(&caseID); err != nil || !canAccessCase(u.ID, caseID) {

@@ -38,7 +38,7 @@ func TestCacheOverwriteRefreshesTTL(t *testing.T) {
 	c := NewTTLCache(60 * time.Millisecond)
 	c.Set("k", "v1")
 	time.Sleep(35 * time.Millisecond)
-	c.Set("k", "v2") // refresh: now expires ~60ms from here, not from first Set
+	c.Set("k", "v2")                  // refresh: now expires ~60ms from here, not from first Set
 	time.Sleep(40 * time.Millisecond) // 75ms total > original TTL, but < refreshed TTL
 	v, ok := c.Get("k")
 	if !ok {

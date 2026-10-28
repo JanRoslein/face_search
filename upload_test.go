@@ -25,16 +25,16 @@ func TestIsAllowedImage(t *testing.T) {
 
 func TestSanitizeFilename(t *testing.T) {
 	cases := map[string]string{
-		"photo.jpg":            "photo.jpg",
-		"a/b/c.jpg":            "c.jpg",
-		"/abs/path/f.png":      "f.png",
-		"../../etc/passwd":     "passwd",
-		"..\\..\\evil.exe":     "evil.exe", // backslash traversal (non-allowed ext, but base survives)
-		"":                     "image.jpg",
-		".":                    "image.jpg",
-		"..":                   "image.jpg",
-		"/":                    "image.jpg",
-		"dir/":                 "dir", // filepath.Base strips the trailing slash
+		"photo.jpg":        "photo.jpg",
+		"a/b/c.jpg":        "c.jpg",
+		"/abs/path/f.png":  "f.png",
+		"../../etc/passwd": "passwd",
+		"..\\..\\evil.exe": "evil.exe", // backslash traversal (non-allowed ext, but base survives)
+		"":                 "image.jpg",
+		".":                "image.jpg",
+		"..":               "image.jpg",
+		"/":                "image.jpg",
+		"dir/":             "dir", // filepath.Base strips the trailing slash
 	}
 	for in, want := range cases {
 		if got := sanitizeFilename(in); got != want {

@@ -56,11 +56,11 @@ func AdminPage(c *gin.Context) {
 	}
 
 	type auditRow struct {
-		When    time.Time
-		User    string
-		Action  string
-		Target  string
-		IP      string
+		When   time.Time
+		User   string
+		Action string
+		Target string
+		IP     string
 	}
 	var audits []auditRow
 	arows, err := db.Pool.Query(`SELECT a.created_at, COALESCE(u.username,'system'), a.action, a.target, a.ip FROM audit_log a LEFT JOIN users u ON u.id=a.user_id ORDER BY a.created_at DESC LIMIT 50`)

@@ -23,9 +23,9 @@ import (
 
 const (
 	maxFilesPerUpload  = 200
-	maxFileBytes       = 15 << 20  // 15 MB per image
-	maxZipBytes        = 150 << 20 // compressed zip cap
-	maxZipUncompressed = 300 << 20 // total extracted cap (zip-bomb guard)
+	maxFileBytes       = 15 << 20                       // 15 MB per image
+	maxZipBytes        = 150 << 20                      // compressed zip cap
+	maxZipUncompressed = 300 << 20                      // total extracted cap (zip-bomb guard)
 	allowedImageExts   = " .jpg .jpeg .png .webp .bmp " // space-padded both ends for the " ext " lookup
 )
 

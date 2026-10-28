@@ -31,7 +31,7 @@ func TestVerifyPasswordMalformed(t *testing.T) {
 	bad := []string{
 		"",
 		"plaintext",
-		"$argon2$v=19$m=65536,t=3,p=4$c2FsdA==$aGFzaA==", // wrong algorithm tag
+		"$argon2$v=19$m=65536,t=3,p=4$c2FsdA==$aGFzaA==",   // wrong algorithm tag
 		"$argon2id$v=18$m=65536,t=3,p=4$c2FsdA==$aGFzaA==", // wrong version
 		"$argon2id$v=19$m=65536,t=3,p=4$!!!notbase64$$$x",  // bad salt encoding
 		"$argon2id$v=19$m=0,t=3,p=4$c2FsdA==$aGFzaA==",     // m=0 rejected
@@ -64,16 +64,16 @@ func TestUsernameRegex(t *testing.T) {
 		}
 	}
 	invalid := []string{
-		"",          // empty
-		"12345",     // too short
-		"1234567",   // too long
-		"abcdef",    // letters
-		"abc123",    // mixed
-		"12a456",    // one letter inside
-		" 12345",    // leading space (handler trims, regex must not accept)
-		"12 345",    // inner space
-		"-12345",    // sign
-		"12345\n",   // newline
+		"",        // empty
+		"12345",   // too short
+		"1234567", // too long
+		"abcdef",  // letters
+		"abc123",  // mixed
+		"12a456",  // one letter inside
+		" 12345",  // leading space (handler trims, regex must not accept)
+		"12 345",  // inner space
+		"-12345",  // sign
+		"12345\n", // newline
 	}
 	for _, u := range invalid {
 		if usernameRe.MatchString(u) {

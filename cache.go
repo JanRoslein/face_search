@@ -10,11 +10,11 @@ import (
 // Used for access checks and dashboard stats so concurrent users do not
 // hammer Postgres; entries are invalidated explicitly on mutations.
 type TTLCache struct {
-	mu      sync.Mutex
-	ttl     time.Duration
-	items   map[string]*list.Element
-	order   *list.List
-	byKey   map[string]time.Time
+	mu    sync.Mutex
+	ttl   time.Duration
+	items map[string]*list.Element
+	order *list.List
+	byKey map[string]time.Time
 }
 
 type cacheEntry struct {
