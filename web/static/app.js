@@ -2,6 +2,23 @@
 (function () {
   "use strict";
 
+  /* ---------- theme toggle (light/dark) ---------- */
+  var themeBtn = document.getElementById("theme-toggle");
+  function syncThemeIcons() {
+    var dark = document.documentElement.classList.contains("dark");
+    var moon = document.getElementById("icon-moon"), sun = document.getElementById("icon-sun");
+    if (moon && sun) { moon.classList.toggle("hidden", dark); sun.classList.toggle("hidden", !dark); }
+  }
+  if (themeBtn) {
+    themeBtn.addEventListener("click", function () {
+      var root = document.documentElement;
+      root.classList.toggle("dark");
+      try { localStorage.setItem("fs_theme", root.classList.contains("dark") ? "dark" : "light"); } catch (e) {}
+      syncThemeIcons();
+    });
+  }
+  syncThemeIcons();
+
   var csrfMeta = document.querySelector('meta[name="csrf"]');
   function csrf() { return csrfMeta ? csrfMeta.content : ""; }
 

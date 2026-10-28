@@ -3,6 +3,8 @@
   "nav_search": "Face Search",
   "nav_admin": "Admin",
   "nav_docs": "API Docs",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
   "nav_profile": "Profile",
   "logout": "Log out",
   "login": "Log in",
@@ -51,6 +53,8 @@
   "err_case_title_required": "Case title is required.",
   "back_to_dashboard": "Back to dashboard",
   "upload_images": "Upload images",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
   "upload_hint": "Choose a .zip archive or a folder of images (JPG, PNG, WEBP, BMP). Faces are detected, aligned and embedded automatically.",
   "share_access": "Share access",
   "share_username_ph": "Police ID to share with…",
@@ -90,6 +94,8 @@
   "admin_title": "Administration",
   "stat_users": "Users",
   "stat_cases": "Cases",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
   "stat_images": "Images",
   "stat_faces": "Faces",
   "stat_runs": "Search runs",
@@ -132,5 +138,6 @@
   "serr_probe_failed": "Processing of the probe photo failed. Please try again.",
   "serr_no_query": "Provide a query face or upload a probe photo.",
   "serr_no_access": "You do not have access to one of the selected cases.",
-  "err_not_found": "Not found."
+  "err_not_found": "Not found.",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }
