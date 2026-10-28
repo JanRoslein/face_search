@@ -69,6 +69,7 @@
 
   /* ---------- docs method badges ---------- */
   .docs-method { @apply inline-block rounded-md px-2 py-0.5 text-xs font-bold mr-2; background: rgb(var(--c-primary-container)); color: rgb(var(--c-on-primary-container)); }
+  .docs pre { background: rgb(var(--c-surface-container)); border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12px; line-height: 1.6; margin: 8px 0; }
 
   /* ---------- misc ---------- */
   .muted   { color: rgb(var(--c-on-surface-variant)); }
