@@ -155,16 +155,19 @@
         var faces = await r.json();
         faces.slice(0, 60).forEach(function (f) {
           var d = document.createElement("div");
-          d.className = "picker-item";
+          d.className = "picker-item relative rounded-eds overflow-hidden border cursor-pointer transition hover:shadow-eds-hover";
+          d.style.borderColor = "rgb(var(--c-outline-variant))";
           d.title = f.file + " (" + f.score.toFixed(3) + ")";
           var img = document.createElement("img");
           img.src = "/img/" + encodeURIComponent(f.img);
           img.loading = "lazy";
+          img.className = "w-full h-auto block";
           img.setAttribute("data-bboxes", JSON.stringify([[f.bx, f.by, f.bw, f.bh]]));
           d.appendChild(img);
           d.addEventListener("click", function () {
-            pickerFaces.querySelectorAll(".picker-item").forEach(function (x) { x.classList.remove("selected"); });
+            pickerFaces.querySelectorAll(".picker-item").forEach(function (x) { x.classList.remove("selected"); x.style.outline = ""; });
             d.classList.add("selected");
+            d.style.outline = "2px solid rgb(var(--c-primary))";
             pickedFace.value = f.id;
           });
           pickerFaces.appendChild(d);
