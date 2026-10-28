@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/base64"
 	"encoding/hex"
 	"fmt"
 	"io"
@@ -451,5 +452,40 @@ func TestZipUploadExtractEmbed(t *testing.T) {
 
 	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
 	os.RemoveAll(dir)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
+
+func TestMultiFileUpload(t *testing.T) {
+	c, u := itNewUser(t, "IT Multi")
+	caseID := itCreateCase(t, c, "IT multi "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, _ := os.ReadFile("test_images/faces_test.webp")
+	single, _ := os.ReadFile("test_images/face_to_identify.webp")
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	for name, data := range map[string][]byte{"a.webp": multi, "b.webp": single} {
+		fw, _ := mw.CreateFormFile("files", name)
+		fw.Write(data)
+	}
+	mw.Close()
+	req, _ := http.NewRequest("POST", itBase+"/api/v1/cases/"+caseID+"/images", &body)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("multi upload status=%d (want 202)", resp.StatusCode)
+	}
+	faces := itWaitReady(t, caseID, 90*time.Second)
+	if faces != 6 {
+		t.Fatalf("multi-file extracted %d faces (want 6)", faces)
+	}
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
