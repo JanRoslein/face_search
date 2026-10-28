@@ -20,8 +20,10 @@ func canAccessCase(userID int64, caseID string) bool {
 		return v.(bool)
 	}
 	var n int
-	db.Pool.QueryRow(`SELECT count(*) FROM cases WHERE id=$1 AND owner_id=$2
-		UNION ALL SELECT 1 FROM case_shares WHERE case_id=$1 AND user_id=$2`, caseID, userID).Scan(&n)
+	db.Pool.QueryRow(`SELECT count(*) FROM (
+			SELECT 1 FROM cases WHERE id=$1 AND owner_id=$2
+			UNION ALL
+			SELECT 1 FROM case_shares WHERE case_id=$1 AND user_id=$2) x`, caseID, userID).Scan(&n)
 	ok := n > 0
 	cacheAccess.Set(key, ok)
 	return ok

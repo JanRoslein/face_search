@@ -554,3 +554,37 @@ func TestSearchByFaceAndProbe(t *testing.T) {
 	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
+
+func TestShareCaseWithUser(t *testing.T) {
+	cOwner, owner := itNewUser(t, "IT Owner")
+	caseID := itCreateCase(t, cOwner, "IT shared "+owner)
+
+	// friend is created + logged in via the helper (already authenticated client returned)
+	cFriend, friend := itNewUser(t, "IT Friend")
+
+	// owner shares the case with friend via web endpoint
+	form := url.Values{"username": {friend}}
+	resp, err := cOwner.PostForm(itBase+"/case/"+caseID+"/share", form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusFound {
+		t.Fatalf("share status=%d (want 302)", resp.StatusCode)
+	}
+
+	// friend must be able to open the shared case (200 with title; pre-fix this is 403)
+	r2, err := cFriend.Get(itBase + "/case/" + caseID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(r2.Body)
+	r2.Body.Close()
+	if r2.StatusCode != 200 || !strings.Contains(string(body), "IT shared "+owner) {
+		t.Fatalf("shared case access status=%d (want 200 with title)", r2.StatusCode)
+	}
+
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username IN ($1,$2)`, owner, friend)
+}
