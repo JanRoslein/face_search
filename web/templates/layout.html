@@ -1,0 +1,43 @@
+{{define "head"}}<!DOCTYPE html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FaceSearch</title>
+<link rel="stylesheet" href="/static/app.css">
+{{if .CSRF}}<meta name="csrf" content="{{.CSRF}}">{{end}}
+<meta name="confirm-delete" content="{{.L.T "confirm_delete"}}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="brand-glow">◉</span> FaceSearch</a>
+  {{if .User}}
+  <nav class="mainnav">
+    <a href="/">{{.L.T "nav_dashboard"}}</a>
+    <a href="/search">{{.L.T "nav_search"}}</a>
+    {{if eq .User.Role "admin"}}<a href="/admin">{{.L.T "nav_admin"}}</a>{{end}}
+    <a href="/docs">{{.L.T "nav_docs"}}</a>
+  </nav>
+  <div class="userbox">
+    <span class="username" title="{{.User.Username}}">{{.User.Name}}</span>
+    <form method="get" action="/lang" class="langform" style="display:inline">
+      <select name="code" onchange="this.form.submit()" aria-label="{{.L.T "language"}}">
+        {{range .Langs}}<option value="{{.Code}}" {{if eq .Code $.Lang}}selected{{end}}>{{.Name}}</option>
+        {{end}}
+      </select>
+    </form>
+    <a class="btn btn-ghost" href="/profile">{{.L.T "nav_profile"}}</a>
+    <form method="post" action="/logout"><input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-ghost">{{.L.T "logout"}}</button></form>
+  </div>
+  {{end}}
+</header>
+<main class="container">
+{{end}}
+
+{{define "pagefoot"}}
+</main>
+<footer class="footer">FaceSearch · InsightFace + ArcFace · pgvector · © {{.Year}}</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>{{end}}

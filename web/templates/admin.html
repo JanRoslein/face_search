@@ -1,0 +1,70 @@
+{{define "admin"}}
+{{template "head" .}}
+<div class="page-head"><h1>{{.L.T "admin_title"}}</h1></div>
+{{if .Msg}}<div class="banner banner-ok">{{.L.P "msg" .Msg}}</div>{{end}}
+{{if .Err}}<div class="banner banner-error">{{.L.P "err" .Err}}</div>{{end}}
+
+<section class="stats-grid">
+  <div class="card stat-card glow-card"><span class="stat-num">{{index .Stats "Users"}}</span><span class="muted">{{.L.T "stat_users"}}</span></div>
+  <div class="card stat-card glow-card"><span class="stat-num">{{index .Stats "Cases"}}</span><span class="muted">{{.L.T "stat_cases"}}</span></div>
+  <div class="card stat-card glow-card"><span class="stat-num">{{index .Stats "Images"}}</span><span class="muted">{{.L.T "stat_images"}}</span></div>
+  <div class="card stat-card glow-card"><span class="stat-num">{{index .Stats "Faces"}}</span><span class="muted">{{.L.T "stat_faces"}}</span></div>
+  <div class="card stat-card glow-card"><span class="stat-num">{{index .Stats "Runs"}}</span><span class="muted">{{.L.T "stat_runs"}}</span></div>
+  <div class="card stat-card glow-card"><span class="stat-num">{{bytes (index .Stats "Storage")}}</span><span class="muted">{{.L.T "stat_storage"}}</span></div>
+</section>
+
+<section class="card glow-card">
+  <h2>{{.L.T "user_management"}}</h2>
+  <form method="post" action="/admin/users" class="row-form add-user-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="{{.L.T "username_label"}}" required>
+    <input type="password" name="password" minlength="8" placeholder="{{.L.T "new_pw"}}" required>
+    <input type="text" name="display_name" placeholder="{{.L.T "display_name_label"}}" maxlength="60">
+    <select name="role"><option value="user">{{.L.T "make_user"}}</option><option value="admin">{{.L.T "make_admin"}}</option></select>
+    <button class="btn btn-primary">{{.L.T "add_user_title"}}</button>
+  </form>
+  {{if .Users}}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{.L.T "audit_user"}}</th><th>{{.L.T "role_label"}}</th><th>{{.L.T "stat_cases"}}</th><th>{{.L.T "stat_faces"}}</th><th>{{.L.T "audit_time"}}</th><th></th></tr></thead>
+    <tbody>
+      {{range .Users}}
+      <tr class="{{if eq .Role "admin"}}row-admin{{end}}">
+        <td><strong>{{.Username}}</strong>{{if .DisplayName}}<span class="muted small"> · {{.DisplayName}}</span>{{end}}{{if eq .Username $.User.Username}} <em class="small muted">({{$.L.T "you"}})</em>{{end}}</td>
+        <td><span class="badge badge-role-{{.Role}}">{{.Role}}</span></td>
+        <td>{{.Cases}}</td>
+        <td>{{.Faces}}</td>
+        <td class="small muted">{{.CreatedAt.Format "2006-01-02"}}</td>
+        <td class="actions">
+          {{if ne .Username $.User.Username}}
+          <form method="post" action="/admin/users/role" class="inline-form"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user_id" value="{{.ID}}">
+            <select name="role" onchange="this.form.submit()"><option value="user">{{$.L.T "make_user"}}</option><option value="admin"{{if eq .Role "admin"}} selected{{end}}>{{$.L.T "make_admin"}}</option></select>
+          </form>
+          <form method="post" action="/admin/users/delete" class="inline-form confirm-form" data-confirm="{{$.L.T "delete_user_confirm"}}"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user_id" value="{{.ID}}">
+            <button class="btn btn-danger btn-sm">{{$.L.T "delete"}}</button>
+          </form>
+          {{end}}
+        </td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="muted">—</p>{{end}}
+</section>
+
+<section class="card glow-card">
+  <h2>{{.L.T "recent_activity"}}</h2>
+  {{if .Audits}}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{.L.T "audit_time"}}</th><th>{{.L.T "audit_user"}}</th><th>{{.L.T "audit_action"}}</th><th>{{.L.T "audit_target"}}</th></tr></thead>
+    <tbody>
+      {{range .Audits}}<tr><td class="small muted">{{.When.Format "2006-01-02 15:04"}}</td><td>{{.User}}</td><td><code>{{.Action}}</code></td><td class="small">{{.Target}}</td></tr>{{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="muted">—</p>{{end}}
+</section>
+{{template "pagefoot" .}}
+{{end}}

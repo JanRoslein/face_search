@@ -1,0 +1,55 @@
+{{define "profile"}}
+{{template "head" .}}
+<div class="page-head">
+  <h1>{{.L.T "profile_title"}}</h1>
+  <p class="muted">{{.User.Username}}{{if .User.DisplayName}} · {{.User.DisplayName}}{{end}}</p>
+</div>
+{{if .Msg}}<div class="banner banner-ok">{{.L.P "msg" .Msg}}</div>{{end}}
+
+{{if .NewToken}}
+<div class="banner banner-token">
+  <span>{{.L.TArgs "token_created_warn" "token" .NewToken}}</span>
+  <div class="tok-row"><code id="newtok">{{.NewToken}}</code><button class="btn btn-ghost btn-sm" id="copytok" data-tok="{{.NewToken}}">⧉</button></div>
+</div>
+{{end}}
+
+<section class="card glow-card">
+  <h2>{{.L.T "change_password_title"}}</h2>
+  <form method="post" action="/profile/password" class="stack-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <label>{{.L.T "current_pw"}}<input type="password" name="current_password" autocomplete="current-password" required></label>
+    <label>{{.L.T "new_pw"}}<input type="password" name="new_password" minlength="8" autocomplete="new-password" required></label>
+    <label>{{.L.T "confirm_pw"}}<input type="password" name="confirm_password" minlength="8" autocomplete="new-password" required></label>
+    <button class="btn btn-primary">{{.L.T "save_password"}}</button>
+  </form>
+</section>
+
+<section class="card glow-card">
+  <h2>{{.L.T "api_tokens_title"}}</h2>
+  <p class="muted small"><a href="/docs">{{.L.T "nav_docs"}} →</a></p>
+  <form method="post" action="/profile/tokens" class="row-form">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <input type="text" name="token_name" placeholder="{{.L.T "token_name_ph"}}" maxlength="60">
+    <input type="number" name="expires_days" min="1" max="3650" placeholder="{{.L.T "expires_days_ph"}}">
+    <button class="btn btn-primary">{{.L.T "create_token"}}</button>
+  </form>
+  {{if .Tokens}}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>{{.L.T "token_name_ph"}}</th><th>{{.L.T "audit_time"}}</th><th></th><th>{{.L.T "last_used"}}</th><th></th></tr></thead>
+    <tbody>
+      {{range .Tokens}}<tr>
+        <td>{{index . "Name"}}</td>
+        <td class="small muted">{{(index . "Created").Format "2006-01-02"}}{{if not (index . "NeverExpire")}} → {{(index . "Expires").Format "2006-01-02"}}{{else}} ({{$.L.T "never_expires"}}){{end}}</td>
+        <td></td>
+        <td class="small muted">{{if (index . "LastUsed").Valid}}{{(index . "LastUsed").Time.Format "2006-01-02 15:04"}}{{else}}—{{end}}</td>
+        <td><form method="post" action="/profile/tokens/revoke" class="inline-form"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="token_id" value="{{index . "ID"}}">
+          <button class="btn btn-danger btn-sm">{{$.L.T "revoke"}}</button></form></td>
+      </tr>{{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="muted">—</p>{{end}}
+</section>
+{{template "pagefoot" .}}
+{{end}}

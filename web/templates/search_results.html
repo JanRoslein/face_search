@@ -1,0 +1,49 @@
+{{define "search_results"}}
+{{template "head" .}}
+<div class="page-head">
+  <h1>{{.L.T "results_title"}}</h1>
+  <p class="muted">{{.L.TArgs "hits_count" "n" (printf "%d" .Run.HitCount)}}</p>
+</div>
+
+<section class="card glow-card query-face-box">
+  <h2>{{.L.T "compared_face"}}</h2>
+  {{if .QueryURL}}
+  <div class="imgwrap query-wrap">
+    <img src="{{.QueryURL}}" alt="query face"
+         data-bboxes='{{if .HasQBox}}[[{{index .QueryBBox 0}}, {{index .QueryBBox 1}}, {{index .QueryBBox 2}}, {{index .QueryBBox 3}}]]{{end}}'>
+  </div>
+  {{else}}<p class="muted">{{.L.T "no_results"}}</p>{{end}}
+</section>
+
+<section class="card glow-card cutoff-box">
+  <label for="cutoff">{{.L.T "cutoff_label"}}: <strong id="cutoff-val">{{printf "%.2f" .Run.Threshold}}</strong></label>
+  <input type="range" id="cutoff" min="0" max="1" step="0.01" value="{{printf "%.2f" .Run.Threshold}}">
+  <div class="row-form dl-row">
+    <a class="btn btn-primary" id="dl-score" href="/searches/{{.Run.ID}}/download?mode=score&min_score={{printf "%.2f" .Run.Threshold}}">{{.L.T "download_above_cutoff"}}</a>
+    <a class="btn btn-ghost" href="/searches/{{.Run.ID}}/download?mode=tagged">{{.L.T "download_tagged_hits"}}</a>
+  </div>
+</section>
+
+{{if not .Hits}}<div class="empty glow-card">{{.L.T "no_results"}}</div>{{end}}
+
+<div class="results-grid">
+  {{range .Hits}}
+  <figure class="card hit-card glow-card" data-score="{{printf "%.4f" .Score}}">
+    <div class="imgwrap">
+      <img src="{{.URL}}" alt="{{.Filename}}" loading="lazy"
+           data-bboxes='[[{{.BBoxX}}, {{.BBoxY}}, {{.BBoxW}}, {{.BBoxH}}]]'>
+    </div>
+    <figcaption class="hit-cap">
+      <span class="score-big">{{printf "%.3f" .Score}}</span>
+      <span class="muted small case-name">{{.CaseTitle}}</span><br>
+      <span class="muted small" title="{{.Filename}}">{{.Filename}}</span>
+    </figcaption>
+    <div class="hit-actions">
+      <button class="btn btn-sm {{if .Tagged}}btn-tag-on{{else}}btn-tag{{end}}" data-tagface="{{.FaceID}}" data-on="{{if .Tagged}}1{{else}}0{{end}}">
+        {{if .Tagged}}{{$.L.T "tagged_by_you"}}{{else}}{{$.L.T "tag_face"}}{{end}}</button>
+    </div>
+  </figure>
+  {{end}}
+</div>
+{{template "pagefoot" .}}
+{{end}}

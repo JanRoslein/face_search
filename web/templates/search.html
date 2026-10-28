@@ -1,0 +1,53 @@
+{{define "search"}}
+{{template "head" .}}
+<div class="page-head">
+  <h1>{{.L.T "search_title"}}</h1>
+  <p class="muted">{{.L.T "select_cases_hint"}}</p>
+</div>
+{{if .Err}}<div class="banner banner-error">{{.L.P "serr" .Err}}</div>{{end}}
+
+<form method="post" action="/searches" enctype="multipart/form-data" id="searchform">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+
+  <section class="card glow-card">
+    <h2>{{.L.T "stat_cases"}}</h2>
+    {{if not .Cases}}<p class="muted">{{.L.T "no_cases_yet"}}</p>{{end}}
+    <div class="case-check-grid">
+      {{range .Cases}}
+      <label class="check-chip"><input type="checkbox" name="case_ids" value="{{.ID}}"{{if and $.PreselectCase (eq $.PreselectCase .ID)}} checked{{end}}> {{.Title}}</label>
+      {{end}}
+    </div>
+  </section>
+
+  <section class="card glow-card">
+    <h2>{{.L.T "query_source"}}</h2>
+    <div class="radio-row">
+      <label><input type="radio" name="source" value="existing"{{if .PreselectFace}} checked{{end}}> {{.L.T "existing_face"}}</label>
+      <label><input type="radio" name="source" value="probe"{{if not .PreselectFace}} checked{{end}}> {{.L.T "probe_image"}}</label>
+    </div>
+
+    <div id="existing-box">
+      <select name="face_case" id="picker-case">
+        <option value="">{{.L.T "pick_case"}}</option>
+        {{range .Cases}}<option value="{{.ID}}"{{if eq $.PreselectCase .ID}} selected{{end}}>{{.Title}}</option>{{end}}
+      </select>
+      <div id="picker-faces" class="face-picker-grid"></div>
+    </div>
+    <input type="hidden" name="query_face_id" id="picked-face">
+
+    <div id="probe-box">
+      <label class="file-label">{{.L.T "probe_image"}}
+        <input type="file" name="probe" accept=".jpg,.jpeg,.png,.webp,.bmp">
+      </label>
+    </div>
+  </section>
+
+  <section class="card glow-card run-box">
+    <label class="topk-label">{{.L.T "top_k_label"}}
+      <input type="number" name="top_k" value="100" min="1" max="1000">
+    </label>
+    <button class="btn btn-primary btn-lg">{{.L.T "run_search"}}</button>
+  </section>
+</form>
+{{template "pagefoot" .}}
+{{end}}

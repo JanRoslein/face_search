@@ -1,0 +1,96 @@
+{{define "docs"}}
+{{template "head" .}}
+<div class="page-head">
+  <h1>REST API v1 — Documentation</h1>
+  <p class="muted">This page is intentionally kept in English.</p>
+</div>
+
+<section class="card glow-card docs">
+<h2>Base URL &amp; authentication</h2>
+<p>All endpoints live under <code>/api/v1</code>. Authenticate with a personal bearer token:
+create one on the <a href="/profile">Profile</a> page (section “REST API tokens”) and send it in the
+<code>Authorization</code> header:</p>
+<pre><code>curl -H "Authorization: Bearer fsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" \
+  https://host/api/v1/me</code></pre>
+<p>Tokens are stored hashed (SHA-256) server-side, may carry an expiry date, and can be revoked at any time.
+The web UI uses session cookies + CSRF tokens instead; the REST API is stateless and does not use CSRF.</p>
+
+<h2>Error format</h2>
+<pre><code>{ "error": "human readable message" }</code></pre>
+<p>Status codes: <code>400</code> bad request, <code>401</code> missing/invalid/expired token,
+<code>403</code> no access to the resource, <code>404</code> not found, <code>500</code> server error.</p>
+
+<h2>Endpoints</h2>
+
+<h3><span class="m">GET</span> /api/v1/me</h3>
+<p>Returns the authenticated user.</p>
+<pre><code>{ "id": 7, "username": "481516", "display_name": "Officer Doe", "role": "user" }</code></pre>
+
+<h3><span class="m">GET</span> /api/v1/cases</h3>
+<p>Lists all cases the user owns or has been granted access to.</p>
+<pre><code>[ { "id": "…uuid…", "title": "Incident 2026-114", "description": "", "status": "ready",
+    "image_count": 12, "face_count": 31, "owner": true, "created_at": "2026-10-27T12:00:00Z" } ]</code></pre>
+
+<h3><span class="m">POST</span> /api/v1/cases</h3>
+<p>Creates a case. Body:</p>
+<pre><code>{ "title": "Incident 2026-114", "description": "optional" }</code></pre>
+<p>Returns <code>201 { "id": "…uuid…" }</code>.</p>
+
+<h3><span class="m">GET</span> /api/v1/cases/{id}</h3>
+<p>Case details including its images (with per-image face counts and image URLs).</p>
+
+<h3><span class="m">DELETE</span> /api/v1/cases/{id}</h3>
+<p>Deletes a case the user owns (admins may delete any). Cascades to images, faces, tags, shares.
+Returns <code>{ "deleted": true }</code>.</p>
+
+<h3><span class="m">POST</span> /api/v1/cases/{id}/images</h3>
+<p>Multipart upload: one or more files under the field name <code>files</code>. Accepts a single
+<code>.zip</code> archive (unzipped server-side) and/or loose images
+(<code>.jpg .jpeg .png .webp .bmp</code>). Limits: 200 files per upload, 15 MB per file,
+150 MB compressed / 300 MB uncompressed total. Faces are detected, aligned (eye-based similarity
+transform) and embedded with ArcFace asynchronously by the Python pipeline; poll the case until
+<code>status</code> is <code>"ready"</code>.</p>
+<pre><code>curl -H "Authorization: Bearer fsk_…" \
+  -F "files=@evidence.zip" https://host/api/v1/cases/{id}/images
+# → 202 { "accepted": 42, "status": "processing" }</code></pre>
+
+<h3><span class="m">GET</span> /api/v1/cases/{id}/faces?limit=200&amp;image_id={uuid}</h3>
+<p>Faces in a case (optionally one image), with bounding boxes and detection scores.</p>
+<pre><code>[ { "id": "…", "filename": "cam_04.jpg", "bbox": [120, 88, 96, 118],
+    "det_score": 0.97, "tagged_by_you": false } ]</code></pre>
+
+<h3><span class="m">POST</span> /api/v1/searches</h3>
+<p>Cross-case similarity search over one or more cases the user can access. Provide either an existing
+face (<code>query_face_id</code>) or a probe photo as base64 (<code>probe_b64</code>, ≤ 15 MB).
+The query face is embedded with ArcFace and matched against all faces of the selected cases via
+pgvector cosine distance.</p>
+<pre><code>{ "case_ids": ["…uuid…", "…uuid…"], "query_face_id": "…face uuid…",
+  "probe_b64": "", "top_k": 100 }</code></pre>
+<p>Returns <code>201 { "run_id": "…", "hit_count": 37 }</code>. The run is persisted and can be re-fetched.</p>
+
+<h3><span class="m">GET</span> /api/v1/searches/{id}</h3>
+<p>Hits of a search run, best score first. Score = cosine similarity (0…1; typical ArcFace matches
+are 0.2–0.6, same-person pairs usually &gt; 0.5).</p>
+<pre><code>{ "run_id": "…", "hits": [ { "face_id": "…", "filename": "cam_04.jpg",
+    "case": "Incident 2026-114", "bbox": [120, 88, 96, 118], "score": 0.53 } ] }</code></pre>
+
+<h3><span class="m">GET</span> /api/v1/searches/{id}/download?mode=tagged|score&amp;min_score=0.4</h3>
+<p>Streams a <code>.zip</code> of original images: <code>mode=tagged</code> → images containing faces the
+user tagged in the run's cases; <code>mode=score</code> → images with at least one hit ≥ <code>min_score</code>.
+The zip contains a <code>manifest.json</code> describing every file.</p>
+
+<h3><span class="m">POST</span> /api/v1/faces/{id}/tag &nbsp;/&nbsp; <span class="m">DELETE</span> /api/v1/faces/{id}/tag</h3>
+<p>Tag a face as a hit (optional JSON body <code>{ "note": "…" }</code>) or remove the tag. Tags are per-user.</p>
+
+<h3><span class="m">GET</span> /api/v1/stats</h3>
+<p>Admin only: user/case/image/face/run counts and total image storage bytes.</p>
+
+<h2>Notes</h2>
+<ul>
+<li>Uploads are processed asynchronously (goroutine worker pool → Python InsightFace service). A case is <code>processing</code> until every face has an embedding, then <code>ready</code>.</li>
+<li>Rate limits apply to login/register on the web UI; API requests are bounded by token ownership.</li>
+<li>All access checks (case sharing, run ownership) are enforced server-side per request.</li>
+</ul>
+</section>
+{{template "pagefoot" .}}
+{{end}}

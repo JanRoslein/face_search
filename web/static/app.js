@@ -1,0 +1,205 @@
+/* FaceSearch — vanilla JS (no dependencies) */
+(function () {
+  "use strict";
+
+  var csrfMeta = document.querySelector('meta[name="csrf"]');
+  function csrf() { return csrfMeta ? csrfMeta.content : ""; }
+
+  /* ---------- bounding-box overlays ---------- */
+  function drawBoxes(img) {
+    var raw = img.getAttribute("data-bboxes");
+    if (!raw) return;
+    let boxes;
+    try { boxes = JSON.parse(raw); } catch (e) { return; }
+    if (!Array.isArray(boxes)) return;
+    var wrap = img.parentElement;
+    function place() {
+      var scale = img.clientWidth / (img.naturalWidth || img.clientWidth);
+      wrap.querySelectorAll(".bbox").forEach(function (b) { b.remove(); });
+      boxes.forEach(function (bb) {
+        if (!Array.isArray(bb) || bb.length < 4) return;
+        var d = document.createElement("div");
+        d.className = "bbox";
+        d.style.left = (bb[0] * scale) + "px";
+        d.style.top = (bb[1] * scale) + "px";
+        d.style.width = (bb[2] * scale) + "px";
+        d.style.height = (bb[3] * scale) + "px";
+        wrap.appendChild(d);
+      });
+    }
+    if (img.complete && img.naturalWidth) place();
+    else {
+      img.addEventListener("load", place, { once: true });
+      window.addEventListener("resize", function onR() { place(); }, { passive: true });
+    }
+  }
+  document.querySelectorAll("img[data-bboxes]").forEach(drawBoxes);
+
+  /* ---------- tag / untag faces (fetch + CSRF header) ---------- */
+  var tagLabel = null, untagLabel = null, flagLabel = null;
+  document.querySelectorAll("[data-tagface]").forEach(function (b) {
+    if (b.getAttribute("data-on") === "0" && !tagLabel) tagLabel = b.textContent.trim();
+    if (b.getAttribute("data-on") === "1" && !untagLabel) untagLabel = b.textContent.trim();
+  });
+  var existingFlag = document.querySelector(".face-chip .tag-flag");
+  if (existingFlag) flagLabel = existingFlag.textContent.trim();
+
+  async function toggleTag(btn) {
+    var faceId = btn.getAttribute("data-tagface");
+    var on = btn.getAttribute("data-on") === "1";
+    var method = on ? "DELETE" : "POST";
+    try {
+      var r = await fetch("/faces/" + encodeURIComponent(faceId) + "/tag", {
+        method: method,
+        headers: { "X-CSRF-Token": csrf(), "Accept": "application/json", "X-Requested-With": "fetch" },
+      });
+      if (!r.ok) throw new Error(r.status);
+      var chip = btn.closest(".face-chip");
+      if (chip) chip.classList.toggle("tagged", !on);
+      btn.setAttribute("data-on", on ? "0" : "1");
+      btn.className = "btn btn-sm " + (on ? "btn-tag" : "btn-ghost");
+      var flag = chip ? chip.querySelector(".tag-flag") : null;
+      if (!on) {
+        // became tagged: swap label, show flag
+        if (untagLabel) btn.textContent = untagLabel;
+        if (chip && !flag) {
+          var s = document.createElement("span");
+          s.className = "tag-flag";
+          s.textContent = flagLabel || "";
+          chip.insertBefore(s, btn);
+        }
+      } else {
+        // became untagged: swap label back, drop flag
+        if (tagLabel) btn.textContent = tagLabel;
+        if (flag) flag.remove();
+      }
+    } catch (e) {
+      alert("Tag update failed — please reload.");
+    }
+  }
+  document.querySelectorAll("[data-tagface]").forEach(function (b) {
+    b.addEventListener("click", function () { toggleTag(b); });
+  });
+
+  /* ---------- confirm forms ---------- */
+  document.querySelectorAll("form.confirm-form").forEach(function (f) {
+    f.addEventListener("submit", function (ev) {
+      var msg = f.getAttribute("data-confirm") ||
+        (document.querySelector('meta[name="confirm-delete"]') || {}).content || "Are you sure?";
+      if (!window.confirm(msg)) ev.preventDefault();
+    });
+  });
+
+  /* ---------- folder picker toggle (case detail upload) ---------- */
+  var pf = document.getElementById("pickfolder");
+  var upf = document.getElementById("upfiles");
+  if (pf && upf) {
+    pf.addEventListener("click", function () {
+      if (!upf.hasAttribute("webkitdirectory")) {
+        upf.setAttribute("webkitdirectory", "");
+        upf.setAttribute("directory", "");
+      } else {
+        upf.removeAttribute("webkitdirectory");
+        upf.removeAttribute("directory");
+      }
+      pf.classList.toggle("btn-primary");
+      pf.classList.toggle("btn-ghost");
+      upf.click();
+    });
+  }
+
+  /* ---------- search page: source radios + face picker ---------- */
+  var srcRadios = document.querySelectorAll('input[name="source"]');
+  var existingBox = document.getElementById("existing-box");
+  var probeBox = document.getElementById("probe-box");
+  function syncSource() {
+    var v = (document.querySelector('input[name="source"]:checked') || {}).value;
+    if (v === "existing") {
+      if (existingBox) existingBox.style.display = "";
+      if (probeBox) probeBox.style.display = "none";
+    } else {
+      if (existingBox) existingBox.style.display = "none";
+      if (probeBox) probeBox.style.display = "";
+    }
+  }
+  srcRadios.forEach(function (r) { r.addEventListener("change", syncSource); });
+  syncSource();
+
+  var pickerCase = document.getElementById("picker-case");
+  var pickerFaces = document.getElementById("picker-faces");
+  var pickedFace = document.getElementById("picked-face");
+  if (pickerCase && pickerFaces && pickedFace) {
+    async function loadPicker() {
+      var cid = pickerCase.value;
+      pickerFaces.innerHTML = "";
+      pickedFace.value = "";
+      if (!cid) return;
+      try {
+        var r = await fetch("/faces-picker?case_id=" + encodeURIComponent(cid), { headers: { "Accept": "application/json" } });
+        if (!r.ok) throw new Error(r.status);
+        var faces = await r.json();
+        faces.slice(0, 60).forEach(function (f) {
+          var d = document.createElement("div");
+          d.className = "picker-item";
+          d.title = f.file + " (" + f.score.toFixed(3) + ")";
+          var img = document.createElement("img");
+          img.src = "/img/" + encodeURIComponent(f.img);
+          img.loading = "lazy";
+          img.setAttribute("data-bboxes", JSON.stringify([[f.bx, f.by, f.bw, f.bh]]));
+          d.appendChild(img);
+          d.addEventListener("click", function () {
+            pickerFaces.querySelectorAll(".picker-item").forEach(function (x) { x.classList.remove("selected"); });
+            d.classList.add("selected");
+            pickedFace.value = f.id;
+          });
+          pickerFaces.appendChild(d);
+        });
+        // draw boxes on the newly added thumbnails
+        requestAnimationFrame(function () {
+          pickerFaces.querySelectorAll("img[data-bboxes]").forEach(drawBoxes);
+        });
+      } catch (e) { /* ignore */ }
+    }
+    pickerCase.addEventListener("change", loadPicker);
+    if (pickerCase.value) loadPicker(); // preselected case (from ?face_id= link)
+  }
+
+  /* ---------- results page: cutoff slider ---------- */
+  var cutoff = document.getElementById("cutoff");
+  if (cutoff) {
+    var valEl = document.getElementById("cutoff-val");
+    var dlScore = document.getElementById("dl-score");
+    function applyCutoff() {
+      var v = parseFloat(cutoff.value);
+      if (valEl) valEl.textContent = v.toFixed(2);
+      if (dlScore) {
+        var u = new URL(dlScore.href, location.origin);
+        u.searchParams.set("min_score", v.toFixed(2));
+        dlScore.href = u.toString();
+      }
+      document.querySelectorAll(".hit-card").forEach(function (card) {
+        var s = parseFloat(card.getAttribute("data-score") || "0");
+        card.classList.toggle("dimmed", s < v);
+      });
+    }
+    cutoff.addEventListener("input", applyCutoff);
+    applyCutoff();
+  }
+
+  /* ---------- copy token ---------- */
+  var copyBtn = document.getElementById("copytok");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var t = copyBtn.getAttribute("data-tok") || "";
+      navigator.clipboard.writeText(t).then(function () {
+        copyBtn.textContent = "✓";
+        setTimeout(function () { copyBtn.textContent = "⧉"; }, 1500);
+      });
+    });
+  }
+
+  /* ---------- auto-refresh while a case is processing ---------- */
+  if (document.querySelector(".badge-processing")) {
+    setTimeout(function () { location.reload(); }, 4000);
+  }
+})();

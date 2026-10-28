@@ -1,0 +1,85 @@
+{{define "case_detail"}}
+{{template "head" .}}
+<p><a class="backlink" href="/">← {{.L.T "back_to_dashboard"}}</a></p>
+<div class="page-head case-head">
+  <div>
+    <h1>{{.Case.Title}}</h1>
+    {{if .Case.Description}}<p class="muted">{{.Case.Description}}</p>{{end}}
+    <span class="badge badge-{{.Case.Status}}">{{if eq .Case.Status "processing"}}{{.L.T "status_processing"}}{{else if eq .Case.Status "error"}}{{.L.T "status_error"}}{{else}}{{.L.T "status_ready"}}{{end}}</span>
+  </div>
+  <div class="head-actions">
+    {{if .Case.IsOwner}}
+    <form method="post" action="/case/{{.Case.ID}}/delete" class="confirm-form inline-form"><input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-danger">{{.L.T "case_delete"}}</button></form>
+    {{end}}
+  </div>
+</div>
+
+{{if .UpErr}}<div class="banner banner-error">{{.L.P "up_err" .UpErr}}</div>{{end}}
+{{if .ShareErr}}<div class="banner banner-error">{{.L.P "share_err" .ShareErr}}</div>{{end}}
+
+<div class="case-tools">
+  <form method="post" action="/case/{{.Case.ID}}/upload" enctype="multipart/form-data" class="card glow-card upload-box">
+    <h2>{{.L.T "upload_images"}}</h2>
+    <p class="muted small">{{.L.T "upload_hint"}}</p>
+    <div class="row-form">
+      <input type="file" id="upfiles" name="files" multiple accept=".zip,.jpg,.jpeg,.png,.webp,.bmp">
+      <button type="button" class="btn btn-ghost" id="pickfolder" title="{{.L.T "upload_hint"}}">📁</button>
+      <button class="btn btn-primary">{{.L.T "add"}}</button>
+    </div>
+  </form>
+
+  {{if .Case.IsOwner}}
+  <section class="card glow-card share-box">
+    <h2>{{.L.T "share_access"}}</h2>
+    <form method="post" action="/case/{{.Case.ID}}/share" class="row-form">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="{{.L.T "share_username_ph"}}" required>
+      <button class="btn btn-primary">{{.L.T "add_share"}}</button>
+    </form>
+    {{if .Shares}}
+    <ul class="share-list">
+      {{range .Shares}}<li><span>{{.Username}}{{if .Name}} · {{.Name}}{{end}}</span>
+        <form method="post" action="/case/{{$.Case.ID}}/unshare" class="inline-form"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user_id" value="{{.UserID}}">
+          <button class="btn btn-ghost btn-sm">{{$.L.T "remove"}}</button></form></li>{{end}}
+    </ul>
+    {{else}}<p class="muted small">—</p>{{end}}
+  </section>
+  {{end}}
+
+  <a class="card glow-card dl-box" href="/case/{{.Case.ID}}/download">
+    <h2>⬇ {{.L.T "download_tagged"}}</h2>
+  </a>
+</div>
+
+{{if not .Images}}<div class="empty glow-card">{{.L.T "no_cases_yet"}}</div>{{end}}
+
+<div class="img-grid">
+  {{range $im := .Images}}
+  <figure class="card img-card glow-card">
+    <div class="imgwrap">
+      <img src="{{$im.URL}}" alt="{{$im.Filename}}" loading="lazy"
+           data-bboxes='[{{range $i, $f := $im.Faces}}{{if $i}}, {{end}}[{{$f.BBoxX}}, {{$f.BBoxY}}, {{$f.BBoxW}}, {{$f.BBoxH}}]{{end}}]'
+           data-w="{{$im.Width}}" data-h="{{$im.Height}}">
+    </div>
+    <figcaption class="img-cap">
+      <span class="muted small" title="{{$im.Filename}}">{{$im.Filename}}</span>
+      <a class="btn btn-ghost btn-sm dl-one" href="{{$im.URL}}" download>{{.L.T "open"}}</a>
+    </figcaption>
+    {{if not $im.Faces}}<div class="muted small nofaces">{{$.L.T "no_faces_found"}}</div>{{end}}
+    <ul class="face-list">
+      {{range $f := $im.Faces}}
+      <li class="face-chip{{if $f.Tagged}} tagged{{end}}" data-face="{{$f.ID}}">
+        <span class="score-pill" title="{{$.L.T "face_score"}}">{{printf "%.3f" $f.Score}}</span>
+        {{if $f.Tagged}}<span class="tag-flag">{{$.L.T "tagged_by_you"}}</span>{{end}}
+        <button class="btn btn-sm {{if $f.Tagged}}btn-ghost{{else}}btn-tag{{end}}" data-tagface="{{$f.ID}}" data-on="{{if $f.Tagged}}1{{else}}0{{end}}">
+          {{if $f.Tagged}}{{$.L.T "untag_face"}}{{else}}{{$.L.T "tag_face"}}{{end}}</button>
+        <a class="btn btn-ghost btn-sm" href="/search?face_id={{$f.ID}}" title="{{$.L.T "search_this_face"}}">⌕</a>
+      </li>
+      {{end}}
+    </ul>
+  </figure>
+  {{end}}
+</div>
+{{template "pagefoot" .}}
+{{end}}

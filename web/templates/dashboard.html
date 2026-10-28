@@ -1,0 +1,51 @@
+{{define "dashboard"}}
+{{template "head" .}}
+<div class="page-head">
+  <h1>{{.L.T "dash_title"}}</h1>
+</div>
+{{if .Err}}<div class="banner banner-error">{{.L.P "err" .Err}}</div>{{end}}
+
+<section class="card glow-card new-case">
+  <h2>{{.L.T "new_case"}}</h2>
+  <form method="post" action="/cases" class="row-form">
+    <input type="text" name="title" placeholder="{{.L.T "case_title_ph"}}" required maxlength="120">
+    <input type="text" name="description" placeholder="{{.L.T "case_desc_ph"}}" maxlength="300">
+    <button class="btn btn-primary">{{.L.T "create_case"}}</button>
+  </form>
+</section>
+
+{{if not .Cases}}<div class="empty glow-card">{{.L.T "no_cases_yet"}}</div>{{end}}
+
+<section>
+  <h2 class="section-title">{{.L.T "my_cases"}} <span class="count-badge">{{.MyCount}}</span></h2>
+  <div class="case-grid">
+    {{range .Cases}}{{if .IsOwner}}
+    <a class="card case-card glow-card" href="/case/{{.ID}}">
+      <div class="case-title">{{.Title}}</div>
+      {{if .Description}}<div class="muted small">{{.Description}}</div>{{end}}
+      <div class="case-meta">
+        <span class="badge badge-{{.Status}}">{{if eq .Status "processing"}}{{$.L.T "status_processing"}}{{else if eq .Status "error"}}{{$.L.T "status_error"}}{{else}}{{$.L.T "status_ready"}}{{end}}</span>
+        <span class="muted small">{{.ImageCount}} {{$.L.T "images_label"}} · {{.FaceCount}} {{$.L.T "faces_label"}}</span>
+      </div>
+    </a>
+    {{end}}{{end}}
+  </div>
+</section>
+
+<section>
+  <h2 class="section-title">{{.L.T "shared_with_me"}} <span class="count-badge">{{.SharedCount}}</span></h2>
+  <div class="case-grid">
+    {{range .Cases}}{{if not .IsOwner}}
+    <a class="card case-card glow-card" href="/case/{{.ID}}">
+      <div class="case-title">{{.Title}}</div>
+      {{if .Description}}<div class="muted small">{{.Description}}</div>{{end}}
+      <div class="case-meta">
+        <span class="badge badge-{{.Status}}">{{if eq .Status "processing"}}{{$.L.T "status_processing"}}{{else if eq .Status "error"}}{{$.L.T "status_error"}}{{else}}{{$.L.T "status_ready"}}{{end}}</span>
+        <span class="muted small">{{.OwnerName}} · {{.ImageCount}} {{$.L.T "images_label"}} · {{.FaceCount}} {{$.L.T "faces_label"}}</span>
+      </div>
+    </a>
+    {{end}}{{end}}
+  </div>
+</section>
+{{template "pagefoot" .}}
+{{end}}

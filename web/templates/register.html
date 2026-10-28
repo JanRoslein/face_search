@@ -1,0 +1,27 @@
+{{define "register"}}
+{{template "head" .}}
+<div class="auth-wrap">
+  <div class="card auth-card glow-card">
+    <h1>{{.L.T "reg_title"}}</h1>
+    {{if .Err}}<div class="banner banner-error">{{.L.P "err" .Err}}</div>{{end}}
+    <form method="post" action="/register">
+      <label>{{.L.T "username_label"}}
+        <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" autocomplete="off" required value="{{.FlashUser}}" autofocus>
+        <small class="muted">{{.L.T "reg_username_hint"}}</small>
+      </label>
+      <label>{{.L.T "display_name_label"}}
+        <input type="text" name="display_name" maxlength="60">
+      </label>
+      <label>{{.L.T "password_label"}}
+        <input type="password" name="password" minlength="8" autocomplete="new-password" required>
+      </label>
+      <label>{{.L.T "password2_label"}}
+        <input type="password" name="password2" minlength="8" autocomplete="new-password" required>
+      </label>
+      <button class="btn btn-primary btn-block">{{.L.T "reg_submit"}}</button>
+    </form>
+    <p class="muted center"><a href="/login">← {{.L.T "login"}}</a></p>
+  </div>
+</div>
+{{template "pagefoot" .}}
+{{end}}
