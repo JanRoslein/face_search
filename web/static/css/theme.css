@@ -1,0 +1,76 @@
+/* eUprava design tokens — light (default) */
+:root {
+  --c-surface: 248 249 255;            /* #F8F9FF page canvas */
+  --c-on-surface: 25 28 32;            /* #191C20 ink */
+  --c-surface-lowest: 255 255 255;     /* elevated cards, inputs */
+  --c-surface-low: 242 243 250;
+  --c-surface-container: 236 238 244;
+  --c-surface-high: 230 232 238;
+  --c-surface-highest: 225 226 232;
+  --c-surface-variant: 221 227 234;    /* #DDE3EA */
+  --c-on-surface-variant: 65 72 77;    /* #41484D secondary text */
+  --c-primary: 54 97 142;              /* #36618E deep government blue */
+  --c-on-primary: 255 255 255;
+  --c-primary-container: 209 228 255;  /* #D1E4FF */
+  --c-on-primary-container: 26 73 117; /* #1A4975 */
+  --c-secondary: 144 74 71;            /* #904A47 terracotta */
+  --c-on-secondary: 255 255 255;
+  --c-secondary-container: 255 218 215;/* #FFDAD7 */
+  --c-on-secondary-container: 115 51 49;
+  --c-tertiary: 24 101 132;            /* #186584 teal-cyan */
+  --c-on-tertiary: 255 255 255;
+  --c-tertiary-container: 193 232 255; /* #C1E8FF */
+  --c-on-tertiary-container: 0 77 103;
+  --c-error: 186 26 26;                /* #BA1A1A */
+  --c-on-error: 255 255 255;
+  --c-error-container: 255 218 214;    /* #FFDAD6 */
+  --c-on-error-container: 147 0 10;
+  --c-success: 129 199 132;            /* #81C784 */
+  --c-warning: 255 193 7;              /* #FFC107 */
+  --c-info: 100 181 246;               /* #64B5F6 */
+  --c-on-info: 0 49 90;
+  --c-outline: 113 120 126;            /* #71787E */
+  --c-outline-variant: 193 199 206;    /* #C1C7CE dividers/borders */
+  --c-inverse-surface: 46 49 53;
+  --c-inverse-on-surface: 239 240 247;
+}
+
+/* eUprava design tokens — dark (class .dark on <html>) */
+.dark {
+  --c-surface: 17 20 24;               /* #111418 spec anchor */
+  --c-on-surface: 225 226 232;         /* #E1E2E8 spec anchor */
+  --c-surface-lowest: 28 31 36;
+  --c-surface-low: 24 27 32;
+  --c-surface-container: 30 33 39;
+  --c-surface-high: 36 39 45;
+  --c-surface-highest: 42 45 51;
+  --c-surface-variant: 82 89 96;
+  --c-on-surface-variant: 193 199 206;
+  --c-primary: 161 202 253;            /* #A1CAFD spec anchor */
+  --c-on-primary: 7 42 74;
+  --c-primary-container: 15 61 107;
+  --c-on-primary-container: 209 228 255;
+  --c-secondary: 224 168 163;
+  --c-on-secondary: 61 24 21;
+  --c-secondary-container: 92 46 43;
+  --c-on-secondary-container: 255 218 215;
+  --c-tertiary: 143 208 234;
+  --c-on-tertiary: 0 47 63;
+  --c-tertiary-container: 0 77 103;
+  --c-on-tertiary-container: 193 232 255;
+  --c-error: 242 184 181;
+  --c-on-error: 96 20 16;
+  --c-error-container: 95 26 26;
+  --c-on-error-container: 255 218 214;
+  --c-success: 154 209 155;
+  --c-warning: 255 193 7;
+  --c-info: 144 202 249;
+  --c-on-info: 0 49 90;
+  --c-outline: 148 155 162;
+  --c-outline-variant: 74 80 86;
+  --c-inverse-surface: 239 240 247;
+  --c-inverse-on-surface: 46 49 53;
+}
+
+html { font-family: system-ui, Roboto, Arial, sans-serif; letter-spacing: 0.02857em; }
+body { @apply bg-surface text-on-surface antialiased; }

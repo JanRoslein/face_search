@@ -1,0 +1,79 @@
+@layer components {
+  /* ---------- buttons (M3: filled / tonal / outlined / text) ---------- */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md font-medium
+    transition-colors duration-150 select-none cursor-pointer disabled:opacity-[.38]
+    disabled:pointer-events-none focus-visible:outline focus-visible:outline-2
+    focus-visible:outline-primary focus-visible:outline-offset-2; }
+  .btn { min-height: 40px; padding: 0 16px; font-size: 14px; letter-spacing: 0.4px; }
+  .btn-sm { min-height: 32px; padding: 0 10px; font-size: 12px; }
+  .btn-lg { min-height: 44px; padding: 0 24px; font-size: 16px; }
+  .btn-filled { @apply bg-primary text-on-primary hover:brightness-95; }
+  .btn-tonal  { @apply bg-primary-container text-on-primary-container hover:brightness-95; }
+  .btn-secondary { @apply bg-secondary text-on-secondary hover:brightness-95; }
+  .btn-error  { @apply bg-error text-on-error hover:brightness-95; }
+  .btn-outlined { @apply border outline-none text-primary bg-transparent hover:bg-primary/10;
+    border-color: rgb(var(--c-outline)); }
+  .btn-text   { @apply text-primary bg-transparent hover:bg-primary/10; padding-left: 8px; padding-right: 8px; }
+
+  /* ---------- cards (elevated / filled / outlined) ---------- */
+  .card-elevated { @apply rounded-eds bg-surface-lowest shadow-eds-1 flex flex-col; }
+  .card-filled   { @apply rounded-eds bg-surface-container flex flex-col; }
+  .card-outlined { @apply rounded-eds border bg-transparent flex flex-col;
+    border-color: rgb(var(--c-outline-variant)); }
+  .card-pad      { padding: 16px; }
+  .card-title    { font-size: 18px; font-weight: 500; margin-bottom: 8px; }
+  .card-link     { @apply transition-shadow duration-200 hover:shadow-eds-hover; }
+
+  /* ---------- chips (case selection, tags) ---------- */
+  .chip { @apply inline-flex items-center gap-2 rounded-eds min-h-[32px] px-3 text-sm font-medium
+    border cursor-pointer transition-all duration-200 active:scale-[.98];
+    border-color: rgb(var(--c-outline-variant)); }
+  .chip input { accent-color: rgb(var(--c-primary)); width: 16px; height: 16px; }
+  .chip:hover { background: rgb(var(--c-primary) / 0.08); }
+
+  /* ---------- status labels (pills with dot) ---------- */
+  .status-label { @apply inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold; }
+  .status-label::before { content: ""; width: 8px; height: 8px; border-radius: 9999px; background: currentColor; }
+  .status-ready       { @apply bg-success/25 text-on-surface; }
+  .status-processing  { @apply bg-primary-container text-on-primary-container; }
+  .status-error       { @apply bg-error-container text-on-error-container; }
+
+  /* ---------- form fields (48px, 6px radius, focus ring without reflow) ---------- */
+  .form-field { display: block; margin-bottom: 16px; }
+  .form-label { display: block; font-size: 12px; font-weight: 500; margin-bottom: 4px;
+    color: rgb(var(--c-on-surface-variant)); }
+  .form-input { @apply w-full rounded-field bg-surface-lowest text-on-surface px-3 outline-none;
+    height: 48px; font-size: 14px; border: 1px solid rgb(var(--c-outline)); transition: border-color .15s, box-shadow .15s; }
+  textarea.form-input { height: auto; min-height: 72px; padding-top: 10px; }
+  .form-input:hover { border-color: rgb(var(--c-on-surface) / 0.6); }
+  .form-input:focus { border-color: rgb(var(--c-primary)); box-shadow: inset 0 0 0 2px rgb(var(--c-primary) / 0.35); }
+
+  /* ---------- tables (admin, dense M3) ---------- */
+  .table-eds { @apply w-full text-sm; border-collapse: collapse; }
+  .table-eds th { @apply text-left font-medium py-2 px-3; background: rgb(0 0 0 / 0.04); }
+  .dark .table-eds th { background: rgb(255 255 255 / 0.06); }
+  .table-eds td { @apply py-2 px-3 border-b; border-color: rgb(var(--c-outline-variant)); }
+  .table-eds tr:hover td { background: rgb(0 0 0 / 0.04); }
+
+  /* ---------- progress bar (case processing) ---------- */
+  .progress-track { @apply w-full rounded-full overflow-hidden; height: 8px;
+    background: rgb(var(--c-surface-high)); }
+  .progress-bar   { @apply h-full rounded-full transition-[width] duration-500;
+    background: rgb(var(--c-primary)); width: 0%; }
+
+  /* ---------- face bbox overlay (drawn by app.js) ---------- */
+  .bbox { position: absolute; border: 2px solid rgb(var(--c-info)); box-shadow: 0 0 0 1px rgb(0 0 0 / .35); pointer-events: none; }
+
+  /* ---------- search results: dim hits below the user's cutoff ---------- */
+  .hit-card.dimmed { opacity: 0.35; }
+
+  /* ---------- docs method badges ---------- */
+  .docs-method { @apply inline-block rounded-md px-2 py-0.5 text-xs font-bold mr-2; background: rgb(var(--c-primary-container)); color: rgb(var(--c-on-primary-container)); }
+
+  /* ---------- misc ---------- */
+  .muted   { color: rgb(var(--c-on-surface-variant)); }
+  .page-head { @apply flex items-end justify-between gap-4 mb-6; }
+  .page-title { font-size: 28px; line-height: 32px; font-weight: 700; }
+  .section-title { @apply text-base font-semibold mt-8 mb-3; }
+  .banner-error { @apply rounded-eds px-4 py-3 text-sm my-4; background: rgb(var(--c-error-container)); color: rgb(var(--c-on-error-container)); }
+}

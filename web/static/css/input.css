@@ -1,5 +1,7 @@
+/* NOTE: all @imports must precede the @tailwind directives — Tailwind v3 silently
+   drops imports placed after them (verified: component layer went missing). */
 @import "./theme.css";
+@import "./eds.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-@import "./eds.css";
