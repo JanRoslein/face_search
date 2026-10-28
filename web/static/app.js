@@ -74,7 +74,7 @@
       var chip = btn.closest(".face-chip");
       if (chip) chip.classList.toggle("tagged", !on);
       btn.setAttribute("data-on", on ? "0" : "1");
-      btn.className = "btn btn-sm " + (on ? "btn-tag" : "btn-ghost");
+      btn.className = "btn btn-sm " + (on ? "btn-tonal" : "btn-outlined");
       var flag = chip ? chip.querySelector(".tag-flag") : null;
       if (!on) {
         // became tagged: swap label, show flag
@@ -119,8 +119,6 @@
         upf.removeAttribute("webkitdirectory");
         upf.removeAttribute("directory");
       }
-      pf.classList.toggle("btn-primary");
-      pf.classList.toggle("btn-ghost");
       upf.click();
     });
   }
@@ -215,8 +213,30 @@
     });
   }
 
-  /* ---------- auto-refresh while a case is processing ---------- */
+  /* ---------- progress polling (case detail) — 2 s interval, no full reloads ---------- */
+  var prog = document.getElementById("progress");
+  if (prog && prog.getAttribute("data-status") === "processing") {
+    var caseId = prog.getAttribute("data-case-id");
+    var pbar = document.getElementById("progress-bar");
+    var ptxt = document.getElementById("progress-text");
+    function tick() {
+      fetch("/case/" + encodeURIComponent(caseId) + "/status", { headers: { "Accept": "application/json" } })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) {
+          var total = d.image_count || 0, done = d.processed_count || 0;
+          var pct = total ? Math.round((done / total) * 100) : 0;
+          if (pbar) pbar.style.width = pct + "%";
+          if (ptxt) ptxt.textContent = done + " / " + total + " (" + pct + "%)";
+          if (d.status === "ready" || d.status === "error") { location.reload(); return; }
+          setTimeout(tick, 2000);
+        })
+        .catch(function () { setTimeout(tick, 5000); }); // transient failure: back off, keep trying
+    }
+    tick();
+  }
+
+  /* ---------- dashboard auto-refresh while ANY case is processing (5 s) ---------- */
   if (document.querySelector(".badge-processing")) {
-    setTimeout(function () { location.reload(); }, 4000);
+    setTimeout(function () { location.reload(); }, 5000);
   }
 })();
