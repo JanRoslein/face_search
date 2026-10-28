@@ -30,6 +30,8 @@ func humanBytes(n int64) string {
 
 func DocsPage(c *gin.Context) { renderPage(c, 200, "docs", gin.H{}) }
 
+func HowItWorksPage(c *gin.Context) { renderPage(c, 200, "how_it_works", gin.H{}) }
+
 func newRouter() *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
@@ -77,6 +79,7 @@ func newRouter() *gin.Engine {
 		auth.POST("/profile/tokens/revoke", RevokeTokenHandler)
 
 		auth.GET("/docs", DocsPage)
+		auth.GET("/how-it-works", HowItWorksPage)
 	}
 
 	admin := r.Group("/admin", requireAuth(), requireAdmin())

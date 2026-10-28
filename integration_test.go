@@ -852,3 +852,23 @@ func TestMyStats(t *testing.T) {
 	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
+
+func TestHowItWorksPage(t *testing.T) {
+	c, u := itNewUser(t, "IT How")
+	resp, err := c.Get(itBase + "/how-it-works")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	body := string(b)
+	for _, want := range []string{"final decision", "forensic", "body fat"} {
+		if !strings.Contains(strings.ToLower(body), want) {
+			t.Fatalf("/how-it-works missing %q content", want)
+		}
+	}
+	if resp.StatusCode != 200 {
+		t.Fatalf("status=%d", resp.StatusCode)
+	}
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
