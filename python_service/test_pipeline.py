@@ -99,3 +99,54 @@ def test_embeddings_discriminative(pipeline):
     e0, e1 = np.asarray(faces[0]["embedding"]), np.asarray(faces[1]["embedding"])
     assert float(e0 @ e0) == pytest.approx(1.0, abs=1e-4)   # self-similarity ~ 1
     assert float(e0 @ e1) < 0.3                              # different people (measured: 0.2001)
+
+
+# ---------- HTTP contract (what the Go backend consumes) ----------
+
+import base64
+
+
+@pytest.fixture(scope="session")
+def client():
+    from fastapi.testclient import TestClient
+    from main import app, get_pipeline
+    get_pipeline()                       # load once; startup event below is then a no-op
+    with TestClient(app) as c:           # context manager fires the startup/shutdown events
+        yield c
+
+
+def _b64(path):
+    return base64.b64encode(Path(path).read_bytes()).decode()
+
+
+def test_health(client):
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ok"
+    assert body["models_loaded"] is True
+
+
+def test_pipeline_endpoint_multi_face(client):
+    r = client.post("/pipeline", json={"image_b64": _b64(MULTI_FACE_IMG), "det_score_thresh": 0.5})
+    assert r.status_code == 200
+    body = r.json()
+    assert (body["width"], body["height"]) == (740, 426)
+    assert len(body["faces"]) == 5
+    for f in body["faces"]:
+        assert len(f["bbox"]) == 4 and len(f["landmarks"]) == 5
+        assert len(f["embedding"]) == 512
+
+
+def test_pipeline_endpoint_low_quality(client):
+    r = client.post("/pipeline", json={"image_b64": _b64(LOW_QUALITY_IMG)})
+    assert r.status_code == 200
+    body = r.json()
+    assert (body["width"], body["height"]) == (76, 73)
+    assert len(body["faces"]) == 1
+    assert len(body["faces"][0]["embedding"]) == 512
+
+
+def test_pipeline_rejects_bad_base64(client):
+    r = client.post("/pipeline", json={"image_b64": "not-valid-base64!!!"})
+    assert r.status_code == 400
