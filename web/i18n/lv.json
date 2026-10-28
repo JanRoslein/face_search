@@ -132,5 +132,12 @@
   "serr_probe_failed": "Parauga fotogrāfijas apstrāde neizdevās. Mēģiniet vēlreiz.",
   "serr_no_query": "Norādiet vaicājuma seju vai augšupielādējiet parauga fotogrāfiju.",
   "serr_no_access": "Jums nav piekļuves vienai no izvēlētajām lietām.",
-  "err_not_found": "Nav atrasts."
+  "err_not_found": "Nav atrasts.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

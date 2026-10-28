@@ -132,5 +132,12 @@
   "serr_probe_failed": "Përpunimi i fotos referencë dështoi. Ju lutem provoni përsëri.",
   "serr_no_query": "Jepni një fytyrë kërkesë ose ngarkoni një foto referencë.",
   "serr_no_access": "Nuk keni akses te njëri nga rastet e zgjedhura.",
-  "err_not_found": "Nuk u gjet."
+  "err_not_found": "Nuk u gjet.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

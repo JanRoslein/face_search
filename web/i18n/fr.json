@@ -132,5 +132,12 @@
   "serr_probe_failed": "Le traitement de la photo de référence a échoué. Veuillez réessayer.",
   "serr_no_query": "Fournissez un visage de requête ou téléversez une photo de référence.",
   "serr_no_access": "Vous n'avez pas accès à l'une des affaires sélectionnées.",
-  "err_not_found": "Introuvable."
+  "err_not_found": "Introuvable.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

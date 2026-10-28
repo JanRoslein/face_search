@@ -132,5 +132,12 @@
   "serr_probe_failed": "Procesarea fotografiei de referință a eșuat. Încercați din nou.",
   "serr_no_query": "Furnizați o față de interogare sau încărcați o fotografie de referință.",
   "serr_no_access": "Nu aveți acces la unul dintre dosarele selectate.",
-  "err_not_found": "Negașit."
+  "err_not_found": "Negașit.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

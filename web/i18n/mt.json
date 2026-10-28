@@ -132,5 +132,12 @@
   "serr_probe_failed": "Il-proċessar tar-ritratt ta' referenza fallie. Jekk jogħġbok erġa' tipprova.",
   "serr_no_query": "Solvi wiċċ ta' referenza jew uploadja ritratt ta' referenza.",
   "serr_no_access": "M'għandekx aċċess għal każ wieħed mill-każijiet magħżula.",
-  "err_not_found": "Ma nix rajt."
+  "err_not_found": "Ma nix rajt.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

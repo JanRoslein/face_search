@@ -132,5 +132,12 @@
   "serr_probe_failed": "Viitekuvan käsittely epäonnistui. Yritä uudelleen.",
   "serr_no_query": "Anna kyselyn kasvot tai lataa viidekuva.",
   "serr_no_access": "Sinulla ei ole pääsyä yhteen valituista jutuista.",
-  "err_not_found": "Ei löytynyt."
+  "err_not_found": "Ei löytynyt.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

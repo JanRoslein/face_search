@@ -132,5 +132,12 @@
   "serr_probe_failed": "Obdelava referenčne fotografije ni uspela. Poskusite znova.",
   "serr_no_query": "Podajte obrazec poizvedbe ali naložite referenčno fotografijo.",
   "serr_no_access": "Nimate dostopa do enega od izbranih primerov.",
-  "err_not_found": "Ni najdeno."
+  "err_not_found": "Ni najdeno.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

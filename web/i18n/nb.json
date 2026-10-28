@@ -132,5 +132,12 @@
   "serr_probe_failed": "Behandlingen av referansebildet mislyktes. Prøv igjen.",
   "serr_no_query": "Oppgi et søkeansikt eller last opp et referansebilde.",
   "serr_no_access": "Du har ikke tilgang til én av de valgte sakene.",
-  "err_not_found": "Fantes ikke."
+  "err_not_found": "Fantes ikke.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

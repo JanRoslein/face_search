@@ -132,5 +132,12 @@
   "serr_probe_failed": "El processament de la foto de referència ha fallat. Intenteu-ho de nou.",
   "serr_no_query": "Proporcioneu una cara de consulta o pujeu una foto de referència.",
   "serr_no_access": "No teniu accés a un dels casos seleccionats.",
-  "err_not_found": "No s'ha trobat."
+  "err_not_found": "No s'ha trobat.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

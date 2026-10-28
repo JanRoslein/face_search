@@ -132,5 +132,12 @@
   "serr_probe_failed": "Обработката на референтната фотографија не успеа. Обидете се повторно.",
   "serr_no_query": "Дадете лице на прашањето или качете референтна фотографија.",
   "serr_no_access": "Немате пристап до еден од избраните случаи.",
-  "err_not_found": "Не е пронајдено."
+  "err_not_found": "Не е пронајдено.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }

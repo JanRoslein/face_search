@@ -132,5 +132,12 @@
   "serr_probe_failed": "El procesamiento de la foto de referencia falló. Inténtelo de nuevo.",
   "serr_no_query": "Proporcione un rostro de consulta o cargue una foto de referencia.",
   "serr_no_access": "No tiene acceso a uno de los casos seleccionados.",
-  "err_not_found": "No encontrado."
+  "err_not_found": "No encontrado.",
+  "nav_how_it_works": "How it works",
+  "toggle_theme": "Toggle light/dark theme",
+  "stat_images_with_faces": "Images with faces",
+  "stat_total_faces": "Faces identified",
+  "progress_processing": "Processing images…",
+  "upload_folder_btn": "Choose folder…",
+  "howitworks_title": "How face recognition works — and how to use this app responsibly"
 }
