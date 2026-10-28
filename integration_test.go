@@ -588,3 +588,126 @@ func TestShareCaseWithUser(t *testing.T) {
 	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
 	db.Pool.Exec(`DELETE FROM users WHERE username IN ($1,$2)`, owner, friend)
 }
+
+func TestCaseDeleteCascades(t *testing.T) {
+	c, u := itNewUser(t, "IT Del")
+	caseID := itCreateCase(t, c, "IT delete "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, _ := os.ReadFile("test_images/faces_test.webp")
+	zb := itBuildZip(t, map[string][]byte{"faces_test.webp": multi})
+	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
+		t.Fatalf("upload %d", sc)
+	}
+	itWaitReady(t, caseID, 90*time.Second)
+
+	dir := cfg.DataDir + "/uploads/" + caseID
+	if _, err := os.Stat(dir); err != nil {
+		t.Fatalf("expected upload dir before delete: %v", err)
+	}
+
+	// delete via API (owner token)
+	req, _ := http.NewRequest("DELETE", itBase+"/api/v1/cases/"+caseID, nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("delete status=%d (want 200)", resp.StatusCode)
+	}
+
+	var casesN, imagesN, facesN int
+	db.Pool.QueryRow(`SELECT count(*) FROM cases WHERE id=$1`, caseID).Scan(&casesN)
+	db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1`, caseID).Scan(&imagesN)
+	db.Pool.QueryRow(`SELECT count(*) FROM faces f JOIN images i ON i.id=f.image_id WHERE i.case_id=$1`, caseID).Scan(&facesN)
+	if casesN != 0 || imagesN != 0 || facesN != 0 {
+		t.Fatalf("rows survived delete: cases=%d images=%d faces=%d", casesN, imagesN, facesN)
+	}
+	if _, err := os.Stat(dir); !os.IsNotExist(err) {
+		t.Fatalf("upload dir still exists after delete")
+	}
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
+
+func TestAdminFeatures(t *testing.T) {
+	// create an admin user directly (bootstrap only runs when users table is empty)
+	admin := itUniqueUser(t)
+	hash, _ := hashPassword("adminpass123")
+	db.Pool.Exec(`INSERT INTO users (username,password_hash,display_name,role) VALUES ($1,$2,'IT Admin','admin')`, admin, hash)
+	defer db.Pool.Exec(`DELETE FROM users WHERE username=$1`, admin)
+
+	cAdmin := itLogin(t, admin, "adminpass123")
+	resp, _ := cAdmin.Get(itBase + "/admin")
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || !strings.Contains(string(b), "IT Admin") {
+		t.Fatalf("admin page status=%d (want 200)", resp.StatusCode)
+	}
+
+	// admin adds a user via the web form
+	newU := itUniqueUser(t)
+	form := url.Values{"username": {newU}, "password": {"userpass123"}, "role": {"user"}}
+	r2, _ := cAdmin.PostForm(itBase+"/admin/users", form)
+	io.Copy(io.Discard, r2.Body)
+	r2.Body.Close()
+	if r2.StatusCode != http.StatusFound || !strings.Contains(r2.Header.Get("Location"), "msg=user_ok") {
+		t.Fatalf("add user redirect=%q (want msg=user_ok)", r2.Header.Get("Location"))
+	}
+
+	// non-admin is forbidden from /admin
+	cPlain, plain := itNewUser(t, "IT Plain")
+	r3, _ := cPlain.Get(itBase + "/admin")
+	io.Copy(io.Discard, r3.Body)
+	r3.Body.Close()
+	if r3.StatusCode != http.StatusForbidden {
+		t.Fatalf("non-admin /admin status=%d (want 403)", r3.StatusCode)
+	}
+
+	db.Pool.Exec(`DELETE FROM users WHERE username IN ($1,$2)`, newU, plain)
+}
+
+func TestAPIBearerAuth(t *testing.T) {
+	_, u := itNewUser(t, "IT API") // client not needed; this test uses Bearer tokens only
+	uid := itUserID(t, u)
+	tok := itAPIToken(t, uid)
+
+	// valid token -> /me 200 with the username
+	req, _ := http.NewRequest("GET", itBase+"/api/v1/me", nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || !strings.Contains(string(b), u) {
+		t.Fatalf("/me status=%d body=%s (want 200 + username)", resp.StatusCode, b)
+	}
+
+	// invalid token -> 401
+	req2, _ := http.NewRequest("GET", itBase+"/api/v1/me", nil)
+	req2.Header.Set("Authorization", "Bearer fsk_invalid")
+	resp2, _ := http.DefaultClient.Do(req2)
+	io.Copy(io.Discard, resp2.Body)
+	resp2.Body.Close()
+	if resp2.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("invalid token status=%d (want 401)", resp2.StatusCode)
+	}
+
+	// expired token -> 401
+	expRaw := "fsk_" + randomHex(32)
+	db.Pool.Exec(`INSERT INTO api_tokens (user_id,name,token_hash,expires_at) VALUES ($1,'exp',$2, now() - interval '1 hour')`,
+		uid, sha256sum(expRaw))
+	req3, _ := http.NewRequest("GET", itBase+"/api/v1/me", nil)
+	req3.Header.Set("Authorization", "Bearer "+expRaw)
+	resp3, _ := http.DefaultClient.Do(req3)
+	io.Copy(io.Discard, resp3.Body)
+	resp3.Body.Close()
+	if resp3.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("expired token status=%d (want 401)", resp3.StatusCode)
+	}
+
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u) // cascades tokens
+}
