@@ -369,3 +369,23 @@ func TestRegisterLoginSession(t *testing.T) {
 
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u) // cascades sessions/tokens/cases
 }
+
+func TestCaseCreateAndList(t *testing.T) {
+	c, u := itNewUser(t, "IT Case")
+	caseID := itCreateCase(t, c, "IT case "+u)
+	// row exists, owned by the creator (status stays 'processing' until an upload happens)
+	var owner int64
+	db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner)
+	if owner != itUserID(t, u) {
+		t.Fatalf("case owner=%d (want %d)", owner, itUserID(t, u))
+	}
+	// dashboard lists it for the owner
+	resp, _ := c.Get(itBase + "/")
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 || !strings.Contains(string(b), "IT case "+u) {
+		t.Fatalf("dashboard missing new case (status=%d)", resp.StatusCode)
+	}
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
