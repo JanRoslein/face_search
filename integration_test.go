@@ -744,3 +744,66 @@ func TestWorkerPoolConcurrency(t *testing.T) {
 	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
+
+func TestCaseProgressStatus(t *testing.T) {
+	c, u := itNewUser(t, "IT Prog")
+	caseID := itCreateCase(t, c, "IT progress "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, _ := os.ReadFile("test_images/faces_test.webp")
+	single, _ := os.ReadFile("test_images/face_to_identify.webp")
+	zb := itBuildZip(t, map[string][]byte{"a.webp": multi, "b.webp": single})
+	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
+		t.Fatalf("upload %d", sc)
+	}
+
+	// poll the session-auth JSON status endpoint until ready (this is what the UI polls)
+	var d struct {
+		Status         string `json:"status"`
+		ImageCount     int    `json:"image_count"`
+		ProcessedCount int    `json:"processed_count"`
+		FaceCount      int    `json:"face_count"`
+	}
+	deadline := time.Now().Add(90 * time.Second)
+	for time.Now().Before(deadline) {
+		resp, err := c.Get(itBase + "/case/" + caseID + "/status")
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		if resp.StatusCode != 200 {
+			t.Fatalf("status endpoint=%d body=%s", resp.StatusCode, b)
+		}
+		json.Unmarshal(b, &d)
+		if d.Status == "ready" || d.Status == "error" {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if d.Status != "ready" {
+		t.Fatalf("case not ready: %+v", d)
+	}
+	if d.ImageCount != 2 || d.ProcessedCount != 2 || d.FaceCount != 6 {
+		t.Fatalf("progress data wrong: %+v (want images=2 processed=2 faces=6)", d)
+	}
+
+	// the API case JSON must carry processed_count too (REST consumers poll this one)
+	req, _ := http.NewRequest("GET", itBase+"/api/v1/cases/"+caseID, nil)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	resp2, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b2, _ := io.ReadAll(resp2.Body)
+	resp2.Body.Close()
+	var apiCase map[string]any
+	json.Unmarshal(b2, &apiCase)
+	if pc, ok := apiCase["processed_count"].(float64); !ok || int(pc) != 2 {
+		t.Fatalf("API case JSON missing processed_count=2: %v", apiCase["processed_count"])
+	}
+
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}

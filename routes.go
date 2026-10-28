@@ -57,6 +57,7 @@ func newRouter() *gin.Engine {
 		auth.POST("/case/:id/unshare", UnshareHandler)
 		auth.POST("/case/:id/upload", UploadHandler)
 		auth.GET("/case/:id/download", CaseDownloadHandler)
+		auth.GET("/case/:id/status", CaseStatusJSON)
 
 		auth.GET("/img/:id", ServeImage)
 		auth.GET("/probe/:id", ServeProbe)

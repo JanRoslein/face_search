@@ -74,7 +74,8 @@ func APICasesList(c *gin.Context) {
 func caseJSON(cs CaseRow) map[string]any {
 	return map[string]any{
 		"id": cs.ID, "title": cs.Title, "description": cs.Description, "status": cs.Status,
-		"image_count": cs.ImageCount, "face_count": cs.FaceCount, "owner": cs.IsOwner,
+		"image_count": cs.ImageCount, "face_count": cs.FaceCount, "processed_count": cs.ProcessedCount,
+		"owner": cs.IsOwner,
 		"created_at": cs.CreatedAt.UTC().Format(time.RFC3339),
 	}
 }
@@ -108,8 +109,8 @@ func APICaseGet(c *gin.Context) {
 		return
 	}
 	var cs CaseRow
-	err := db.Pool.QueryRow(`SELECT id, owner_id, title, description, status, image_count, face_count, created_at FROM cases WHERE id=$1`, caseID).
-		Scan(&cs.ID, &cs.OwnerID, &cs.Title, &cs.Description, &cs.Status, &cs.ImageCount, &cs.FaceCount, &cs.CreatedAt)
+	err := db.Pool.QueryRow(`SELECT id, owner_id, title, description, status, image_count, face_count, (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.width IS NOT NULL), created_at FROM cases c WHERE id=$1`, caseID).
+		Scan(&cs.ID, &cs.OwnerID, &cs.Title, &cs.Description, &cs.Status, &cs.ImageCount, &cs.FaceCount, &cs.ProcessedCount, &cs.CreatedAt)
 	if err != nil {
 		c.AbortWithStatusJSON(404, gin.H{"error": "not found"})
 		return
