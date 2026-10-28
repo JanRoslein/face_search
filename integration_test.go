@@ -711,3 +711,34 @@ func TestAPIBearerAuth(t *testing.T) {
 
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u) // cascades tokens
 }
+
+func TestWorkerPoolConcurrency(t *testing.T) {
+	c, u := itNewUser(t, "IT Perf")
+	caseID := itCreateCase(t, c, "IT perf "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, _ := os.ReadFile("test_images/faces_test.webp")
+	single, _ := os.ReadFile("test_images/face_to_identify.webp")
+	files := map[string][]byte{}
+	for i := 0; i < 4; i++ { // 4 images: 2 multi (5 faces) + 2 single (1 face) = 12 faces
+		if i%2 == 0 {
+			files[fmt.Sprintf("m%d.webp", i)] = multi
+		} else {
+			files[fmt.Sprintf("s%d.webp", i)] = single
+		}
+	}
+	zb := itBuildZip(t, files)
+	start := time.Now()
+	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
+		t.Fatalf("upload %d", sc)
+	}
+	faces := itWaitReady(t, caseID, 120*time.Second)
+	elapsed := time.Since(start)
+	if faces != 12 {
+		t.Fatalf("concurrent extract got %d faces (want 12)", faces)
+	}
+	t.Logf("processed 4 images / 12 faces in %.1fs with %d workers", elapsed.Seconds(), cfg.Workers)
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
