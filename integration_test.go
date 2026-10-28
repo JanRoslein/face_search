@@ -389,3 +389,67 @@ func TestCaseCreateAndList(t *testing.T) {
 	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
+
+func TestZipUploadExtractEmbed(t *testing.T) {
+	c, u := itNewUser(t, "IT E2E")
+	caseID := itCreateCase(t, c, "IT e2e "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, err := os.ReadFile("test_images/faces_test.webp")      // 5 faces
+	if err != nil {
+		t.Fatal(err)
+	}
+	single, err := os.ReadFile("test_images/face_to_identify.webp") // 1 face
+	if err != nil {
+		t.Fatal(err)
+	}
+	zb := itBuildZip(t, map[string][]byte{
+		"faces_test.webp": multi, "face_to_identify.webp": single,
+	})
+
+	statusCode := itUploadZip(t, tok, caseID, zb)
+	if statusCode != http.StatusAccepted { // 202 processing
+		t.Fatalf("upload status=%d (want 202)", statusCode)
+	}
+
+	faces := itWaitReady(t, caseID, 90*time.Second)
+	if faces != 6 { // 5 + 1 ground truth
+		t.Fatalf("extracted %d faces (want 6 = 5+1)", faces)
+	}
+
+	// images got width/height set by the pipeline (proves Python ran per image)
+	var nullDims int
+	db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1 AND (width IS NULL OR height IS NULL)`, caseID).Scan(&nullDims)
+	if nullDims != 0 {
+		t.Fatalf("%d images missing width/height after processing", nullDims)
+	}
+
+	// every face has a positive [x,y,w,h] bbox and a 512-d embedding
+	var badBBox, shortEmb int
+	db.Pool.QueryRow(`SELECT count(*) FROM faces f JOIN images i ON i.id=f.image_id WHERE i.case_id=$1
+		AND (f.bbox_w<=0 OR f.bbox_h<=0)`, caseID).Scan(&badBBox)
+	if badBBox != 0 {
+		t.Fatalf("%d faces with non-positive bbox w/h", badBBox)
+	}
+	db.Pool.QueryRow(`SELECT count(*) FROM faces WHERE image_id IN (SELECT id FROM images WHERE case_id=$1)
+		AND array_length(embedding,1) <> 512`, caseID).Scan(&shortEmb)
+	if shortEmb != 0 {
+		t.Fatalf("%d embeddings not 512-d", shortEmb)
+	}
+
+	// files are on disk under the UUID-named dir; DB stores stored_name (not base64 bytes)
+	dir := cfg.DataDir + "/uploads/" + caseID
+	entries, _ := os.ReadDir(dir)
+	if len(entries) != 2 {
+		t.Fatalf("expected 2 stored files in %s, got %d", dir, len(entries))
+	}
+	var stored string
+	db.Pool.QueryRow(`SELECT stored_name FROM images WHERE case_id=$1 LIMIT 1`, caseID).Scan(&stored)
+	if _, err := os.Stat(dir + "/" + stored); err != nil {
+		t.Fatalf("stored file missing on disk: %v", err)
+	}
+
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(dir)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
