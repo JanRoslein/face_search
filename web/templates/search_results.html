@@ -1,45 +1,41 @@
 {{define "search_results"}}
 {{template "head" .}}
-<div class="page-head">
-  <h1>{{.L.T "results_title"}}</h1>
-  <p class="muted">{{.L.TArgs "hits_count" "n" (printf "%d" .Run.HitCount)}}</p>
-</div>
+<div class="page-head"><h1 class="page-title">{{.L.T "results_title"}}</h1></div>
+<p class="muted text-sm -mt-4 mb-6">{{.L.TArgs "hits_count" "n" (printf "%d" .Run.HitCount)}}</p>
 
-<section class="card glow-card query-face-box">
-  <h2>{{.L.T "compared_face"}}</h2>
+<section class="card-elevated card-pad mb-4">
+  <h2 class="card-title">{{.L.T "compared_face"}}</h2>
   {{if .QueryURL}}
-  <div class="imgwrap query-wrap">
-    <img src="{{.QueryURL}}" alt="query face"
-         data-bboxes='{{if .HasQBox}}[[{{index .QueryBBox 0}}, {{index .QueryBBox 1}}, {{index .QueryBBox 2}}, {{index .QueryBBox 3}}]]{{end}}'>
-  </div>
-  {{else}}<p class="muted">{{.L.T "no_results"}}</p>{{end}}
+  <div class="relative inline-block max-w-[160px]"><img src="{{.QueryURL}}" alt="query face" class="w-full rounded-eds"
+       data-bboxes='{{if .HasQBox}}[[{{index .QueryBBox 0}}, {{index .QueryBBox 1}}, {{index .QueryBBox 2}}, {{index .QueryBBox 3}}]]{{end}}'></div>
+  {{else}}<p class="muted text-sm">{{.L.T "no_results"}}</p>{{end}}
 </section>
 
-<section class="card glow-card cutoff-box">
-  <label for="cutoff">{{.L.T "cutoff_label"}}: <strong id="cutoff-val">{{printf "%.2f" .Run.Threshold}}</strong></label>
-  <input type="range" id="cutoff" min="0" max="1" step="0.01" value="{{printf "%.2f" .Run.Threshold}}">
-  <div class="row-form dl-row">
-    <a class="btn btn-primary" id="dl-score" href="/searches/{{.Run.ID}}/download?mode=score&min_score={{printf "%.2f" .Run.Threshold}}">{{.L.T "download_above_cutoff"}}</a>
-    <a class="btn btn-ghost" href="/searches/{{.Run.ID}}/download?mode=tagged">{{.L.T "download_tagged_hits"}}</a>
+<!-- cutoff: user-set score threshold to remove false positives from downloads -->
+<section class="card-elevated card-pad mb-6">
+  <label for="cutoff" class="text-sm font-medium">{{.L.T "cutoff_label"}}: <strong id="cutoff-val">{{printf "%.2f" .Run.Threshold}}</strong></label>
+  <input type="range" id="cutoff" min="0" max="1" step="0.01" value="{{printf "%.2f" .Run.Threshold}}" class="w-full mt-2 accent-[rgb(var(--c-primary))]">
+  <div class="flex gap-3 mt-4 flex-wrap">
+    <a id="dl-score" href="/searches/{{.Run.ID}}/download?mode=score&min_score={{printf "%.2f" .Run.Threshold}}" class="btn btn-filled">{{.L.T "download_above_cutoff"}}</a>
+    <a href="/searches/{{.Run.ID}}/download?mode=tagged" class="btn btn-outlined">{{.L.T "download_tagged_hits"}}</a>
   </div>
 </section>
 
-{{if not .Hits}}<div class="empty glow-card">{{.L.T "no_results"}}</div>{{end}}
+{{if not .Hits}}<div class="card-outlined card-pad text-center muted py-8">{{.L.T "no_results"}}</div>{{end}}
 
-<div class="results-grid">
+<!-- hits are already sorted best-score-first by the backend -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
   {{range .Hits}}
-  <figure class="card hit-card glow-card" data-score="{{printf "%.4f" .Score}}">
-    <div class="imgwrap">
-      <img src="{{.URL}}" alt="{{.Filename}}" loading="lazy"
-           data-bboxes='[[{{.BBoxX}}, {{.BBoxY}}, {{.BBoxW}}, {{.BBoxH}}]]'>
-    </div>
-    <figcaption class="hit-cap">
-      <span class="score-big">{{printf "%.3f" .Score}}</span>
-      <span class="muted small case-name">{{.CaseTitle}}</span><br>
-      <span class="muted small" title="{{.Filename}}">{{.Filename}}</span>
+  <figure class="hit-card card-elevated overflow-hidden transition-opacity" data-score="{{printf "%.4f" .Score}}">
+    <div class="relative bg-surface-high"><img src="{{.URL}}" alt="{{.Filename}}" loading="lazy" class="w-full h-auto block"
+         data-bboxes='[[{{.BBoxX}}, {{.BBoxY}}, {{.BBoxW}}, {{.BBoxH}}]]'></div>
+    <figcaption class="p-3">
+      <span class="text-lg font-bold tabular-nums">{{printf "%.3f" .Score}}</span>
+      <span class="muted text-xs ml-2">{{.CaseTitle}}</span><br>
+      <span class="muted text-xs truncate block" title="{{.Filename}}">{{.Filename}}</span>
     </figcaption>
-    <div class="hit-actions">
-      <button class="btn btn-sm {{if .Tagged}}btn-tag-on{{else}}btn-tag{{end}}" data-tagface="{{.FaceID}}" data-on="{{if .Tagged}}1{{else}}0{{end}}">
+    <div class="hit-actions px-3 pb-3">
+      <button class="btn btn-sm {{if .Tagged}}btn-outlined{{else}}btn-tonal{{end}}" data-tagface="{{.FaceID}}" data-on="{{if .Tagged}}1{{else}}0{{end}}">
         {{if .Tagged}}{{$.L.T "tagged_by_you"}}{{else}}{{$.L.T "tag_face"}}{{end}}</button>
     </div>
   </figure>
