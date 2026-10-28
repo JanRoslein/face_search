@@ -189,8 +189,10 @@ func CaseDetailPage(c *gin.Context) {
 		return
 	}
 	var cr CaseRow
-	err := db.Pool.QueryRow(`SELECT id, owner_id, title, description, status, image_count, face_count, created_at FROM cases WHERE id=$1`, caseID).
-		Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description, &cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.CreatedAt)
+	err := db.Pool.QueryRow(`SELECT id, owner_id, title, description, status, image_count, face_count,
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.width IS NOT NULL), created_at
+		FROM cases c WHERE id=$1`, caseID).Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description,
+		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.CreatedAt)
 	if err != nil {
 		c.AbortWithStatus(http.StatusNotFound)
 		return

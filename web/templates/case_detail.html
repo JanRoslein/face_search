@@ -1,80 +1,90 @@
 {{define "case_detail"}}
 {{template "head" .}}
-<p><a class="backlink" href="/">← {{.L.T "back_to_dashboard"}}</a></p>
-<div class="page-head case-head">
+<p><a href="/" class="text-sm font-medium hover:underline" style="color:rgb(var(--c-primary))">← {{.L.T "back_to_dashboard"}}</a></p>
+<div class="page-head mt-2">
   <div>
-    <h1>{{.Case.Title}}</h1>
-    {{if .Case.Description}}<p class="muted">{{.Case.Description}}</p>{{end}}
-    <span class="badge badge-{{.Case.Status}}">{{if eq .Case.Status "processing"}}{{.L.T "status_processing"}}{{else if eq .Case.Status "error"}}{{.L.T "status_error"}}{{else}}{{.L.T "status_ready"}}{{end}}</span>
+    <h1 class="page-title">{{.Case.Title}}</h1>
+    {{if .Case.Description}}<p class="muted text-sm mt-1">{{.Case.Description}}</p>{{end}}
+    <span class="status-label status-{{.Case.Status}} mt-2 inline-flex">{{if eq .Case.Status "processing"}}{{.L.T "status_processing"}}{{else if eq .Case.Status "error"}}{{.L.T "status_error"}}{{else}}{{.L.T "status_ready"}}{{end}}</span>
   </div>
-  <div class="head-actions">
+  <div class="flex gap-2">
     {{if .Case.IsOwner}}
-    <form method="post" action="/case/{{.Case.ID}}/delete" class="confirm-form inline-form"><input type="hidden" name="csrf" value="{{.CSRF}}">
-      <button class="btn btn-danger">{{.L.T "case_delete"}}</button></form>
+    <form method="post" action="/case/{{.Case.ID}}/delete" class="confirm-form"><input type="hidden" name="csrf" value="{{.CSRF}}">
+      <button class="btn btn-error">{{.L.T "case_delete"}}</button></form>
     {{end}}
   </div>
 </div>
 
-{{if .UpErr}}<div class="banner banner-error">{{.L.P "up_err" .UpErr}}</div>{{end}}
-{{if .ShareErr}}<div class="banner banner-error">{{.L.P "share_err" .ShareErr}}</div>{{end}}
+{{if .UpErr}}<div class="banner-error">{{.L.P "up_err" .UpErr}}</div>{{end}}
+{{if .ShareErr}}<div class="banner-error">{{.L.P "share_err" .ShareErr}}</div>{{end}}
 
-<div class="case-tools">
-  <form method="post" action="/case/{{.Case.ID}}/upload" enctype="multipart/form-data" class="card glow-card upload-box">
-    <h2>{{.L.T "upload_images"}}</h2>
-    <p class="muted small">{{.L.T "upload_hint"}}</p>
-    <div class="row-form">
-      <input type="file" id="upfiles" name="files" multiple accept=".zip,.jpg,.jpeg,.png,.webp,.bmp">
-      <button type="button" class="btn btn-ghost" id="pickfolder" title="{{.L.T "upload_hint"}}">📁</button>
-      <button class="btn btn-primary">{{.L.T "add"}}</button>
+<!-- live progress: polled by app.js every 2 s while processing -->
+<div id="progress" data-case-id="{{.Case.ID}}" data-status="{{.Case.Status}}"
+     class="card-elevated card-pad mb-6 {{if ne .Case.Status "processing"}}hidden{{end}}">
+  <div class="flex items-center justify-between text-sm font-medium mb-2">
+    <span>{{.L.T "progress_processing"}}</span>
+    <span id="progress-text" class="muted">{{.Case.ProcessedCount}} / {{.Case.ImageCount}}</span>
+  </div>
+  <div class="progress-track"><div id="progress-bar" class="progress-bar" style="width:{{pct .Case.ProcessedCount .Case.ImageCount}}%"></div></div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+  <form method="post" action="/case/{{.Case.ID}}/upload" enctype="multipart/form-data" class="card-elevated card-pad lg:col-span-2">
+    <h2 class="card-title">{{.L.T "upload_images"}}</h2>
+    <p class="muted text-sm mb-3">{{.L.T "upload_hint"}}</p>
+    <div class="flex items-center gap-3 flex-wrap">
+      <input type="file" id="upfiles" name="files" multiple accept=".zip,.jpg,.jpeg,.png,.webp,.bmp" class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary-container file:px-4 file:py-2 file:text-sm file:font-medium file:text-on-primary-container">
+      <button type="button" class="btn btn-outlined" id="pickfolder">{{.L.T "upload_folder_btn"}}</button>
+      <button class="btn btn-filled">{{.L.T "add"}}</button>
     </div>
   </form>
 
   {{if .Case.IsOwner}}
-  <section class="card glow-card share-box">
-    <h2>{{.L.T "share_access"}}</h2>
-    <form method="post" action="/case/{{.Case.ID}}/share" class="row-form">
+  <section class="card-elevated card-pad">
+    <h2 class="card-title">{{.L.T "share_access"}}</h2>
+    <form method="post" action="/case/{{.Case.ID}}/share" class="flex gap-2">
       <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="{{.L.T "share_username_ph"}}" required>
-      <button class="btn btn-primary">{{.L.T "add_share"}}</button>
+      <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="{{.L.T "share_username_ph"}}" required class="form-input !mb-0 flex-1 min-w-0">
+      <button class="btn btn-filled">{{.L.T "add_share"}}</button>
     </form>
     {{if .Shares}}
-    <ul class="share-list">
-      {{range .Shares}}<li><span>{{.Username}}{{if .Name}} · {{.Name}}{{end}}</span>
-        <form method="post" action="/case/{{$.Case.ID}}/unshare" class="inline-form"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user_id" value="{{.UserID}}">
-          <button class="btn btn-ghost btn-sm">{{$.L.T "remove"}}</button></form></li>{{end}}
+    <ul class="mt-3 space-y-2 text-sm">
+      {{range .Shares}}<li class="flex items-center justify-between gap-2"><span>{{.Username}}{{if .Name}} · {{.Name}}{{end}}</span>
+        <form method="post" action="/case/{{$.Case.ID}}/unshare"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user_id" value="{{.UserID}}">
+          <button class="btn btn-text btn-sm">{{$.L.T "remove"}}</button></form></li>{{end}}
     </ul>
-    {{else}}<p class="muted small">—</p>{{end}}
+    {{else}}<p class="muted text-sm mt-3">—</p>{{end}}
   </section>
   {{end}}
 
-  <a class="card glow-card dl-box" href="/case/{{.Case.ID}}/download">
-    <h2>⬇ {{.L.T "download_tagged"}}</h2>
+  <a href="/case/{{.Case.ID}}/download" class="card-filled card-pad flex items-center justify-between hover:brightness-95 transition">
+    <span class="font-medium">{{.L.T "download_tagged"}}</span><span aria-hidden="true">⬇</span>
   </a>
 </div>
 
-{{if not .Images}}<div class="empty glow-card">{{.L.T "no_cases_yet"}}</div>{{end}}
+{{if not .Images}}<div class="card-outlined card-pad text-center muted py-8">{{.L.T "no_cases_yet"}}</div>{{end}}
 
-<div class="img-grid">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
   {{range $im := .Images}}
-  <figure class="card img-card glow-card">
-    <div class="imgwrap">
-      <img src="{{$im.URL}}" alt="{{$im.Filename}}" loading="lazy"
+  <figure class="card-elevated overflow-hidden">
+    <div class="relative bg-surface-high">
+      <img src="{{$im.URL}}" alt="{{$im.Filename}}" loading="lazy" class="w-full h-auto block"
            data-bboxes='[{{range $i, $f := $im.Faces}}{{if $i}}, {{end}}[{{$f.BBoxX}}, {{$f.BBoxY}}, {{$f.BBoxW}}, {{$f.BBoxH}}]{{end}}]'
            data-w="{{$im.Width}}" data-h="{{$im.Height}}">
     </div>
-    <figcaption class="img-cap">
-      <span class="muted small" title="{{$im.Filename}}">{{$im.Filename}}</span>
-      <a class="btn btn-ghost btn-sm dl-one" href="{{$im.URL}}" download>{{.L.T "open"}}</a>
+    <figcaption class="p-3 flex items-center justify-between gap-2 text-sm">
+      <span class="muted truncate" title="{{$im.Filename}}">{{$im.Filename}}</span>
+      <a href="{{$im.URL}}" download class="btn btn-outlined btn-sm shrink-0">{{.L.T "open"}}</a>
     </figcaption>
-    {{if not $im.Faces}}<div class="muted small nofaces">{{$.L.T "no_faces_found"}}</div>{{end}}
-    <ul class="face-list">
+    {{if not $im.Faces}}<div class="px-3 pb-3 muted text-xs">{{$.L.T "no_faces_found"}}</div>{{end}}
+    <ul class="p-3 pt-0 space-y-2">
       {{range $f := $im.Faces}}
-      <li class="face-chip{{if $f.Tagged}} tagged{{end}}" data-face="{{$f.ID}}">
-        <span class="score-pill" title="{{$.L.T "face_score"}}">{{printf "%.3f" $f.Score}}</span>
-        {{if $f.Tagged}}<span class="tag-flag">{{$.L.T "tagged_by_you"}}</span>{{end}}
-        <button class="btn btn-sm {{if $f.Tagged}}btn-ghost{{else}}btn-tag{{end}}" data-tagface="{{$f.ID}}" data-on="{{if $f.Tagged}}1{{else}}0{{end}}">
+      <li class="face-chip{{if $f.Tagged}} tagged{{end}} flex items-center gap-2 rounded-eds px-2 py-1.5" data-face="{{$f.ID}}" style="background:rgb(var(--c-surface-container))">
+        <span class="text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full" title="{{$.L.T "face_score"}}" style="background:rgb(var(--c-primary-container));color:rgb(var(--c-on-primary-container))">{{printf "%.3f" $f.Score}}</span>
+        {{if $f.Tagged}}<span class="tag-flag text-xs font-medium" style="color:rgb(var(--c-tertiary))">✓ {{$.L.T "tagged_by_you"}}</span>{{end}}
+        <button class="btn btn-sm {{if $f.Tagged}}btn-outlined{{else}}btn-tonal{{end}}" data-tagface="{{$f.ID}}" data-on="{{if $f.Tagged}}1{{else}}0{{end}}">
           {{if $f.Tagged}}{{$.L.T "untag_face"}}{{else}}{{$.L.T "tag_face"}}{{end}}</button>
-        <a class="btn btn-ghost btn-sm" href="/search?face_id={{$f.ID}}" title="{{$.L.T "search_this_face"}}">⌕</a>
+        <a href="/search?face_id={{$f.ID}}" class="btn btn-text btn-sm ml-auto" title="{{$.L.T "search_this_face"}}">⌕</a>
       </li>
       {{end}}
     </ul>
