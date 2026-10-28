@@ -102,7 +102,9 @@ func TestMain(m *testing.M) {
 func itRegister(t *testing.T, username, password, display string) *http.Client {
 	t.Helper()
 	jar, _ := cookiejar.New(nil)
-	c := &http.Client{Jar: jar, Timeout: 30 * time.Second}
+	// CheckRedirect: capture the original 302 instead of following to the dashboard.
+	c := &http.Client{Jar: jar, Timeout: 30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	form := url.Values{"username": {username}, "password": {password},
 		"password2": {password}, "display_name": {display}}
 	resp, err := c.PostForm(itBase+"/register", form)
@@ -120,7 +122,9 @@ func itRegister(t *testing.T, username, password, display string) *http.Client {
 func itLogin(t *testing.T, username, password string) *http.Client {
 	t.Helper()
 	jar, _ := cookiejar.New(nil)
-	c := &http.Client{Jar: jar, Timeout: 30 * time.Second}
+	// CheckRedirect: capture the original 302 instead of following to the dashboard.
+	c := &http.Client{Jar: jar, Timeout: 30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	form := url.Values{"username": {username}, "password": {password}}
 	resp, err := c.PostForm(itBase+"/login", form)
 	if err != nil {
@@ -279,4 +283,89 @@ func TestBootSmoke(t *testing.T) {
 	if resp.StatusCode != 200 || !strings.Contains(string(b), "password") {
 		t.Fatalf("/login status=%d len=%d (want 200 + login form)", resp.StatusCode, len(b))
 	}
+}
+
+func TestRegisterLoginSession(t *testing.T) {
+	// --- registration validation (2 of the 3 allowed /register attempts) ---
+	jar0, _ := cookiejar.New(nil)
+	c0 := &http.Client{Jar: jar0, Timeout: 30 * time.Second}
+
+	// bad username format ("abc" is not 6 digits) -> 200 error page, no user row
+	r1, err := c0.PostForm(itBase+"/register", url.Values{
+		"username": {"abc"}, "password": {"password123"}, "password2": {"password123"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, r1.Body)
+	r1.Body.Close()
+	if r1.StatusCode == http.StatusFound {
+		t.Fatalf("bad-username register got 302 (should be rejected)")
+	}
+
+	// short password -> 200 error page, no user row
+	r2, err := c0.PostForm(itBase+"/register", url.Values{
+		"username": {"123456"}, "password": {"short"}, "password2": {"short"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, r2.Body)
+	r2.Body.Close()
+	if r2.StatusCode == http.StatusFound {
+		t.Fatalf("short-password register got 302 (should be rejected)")
+	}
+
+	var rejected int
+	db.Pool.QueryRow(`SELECT count(*) FROM users WHERE username IN ('abc','123456')`).Scan(&rejected)
+	if rejected != 0 {
+		t.Fatalf("%d rejected usernames exist in DB", rejected)
+	}
+
+	// --- successful registration (3rd attempt): 302 + auto-login session cookie ---
+	u := itUniqueUser(t)
+	c := itRegister(t, u, "password123", "IT User") // expects 302 internally
+	var n int
+	db.Pool.QueryRow(`SELECT count(*) FROM users WHERE username=$1`, u).Scan(&n)
+	if n != 1 {
+		t.Fatalf("registered user row missing (count=%d)", n)
+	}
+	resp, err := c.Get(itBase + "/") // auto-logged-in: dashboard must be 200
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 200 {
+		t.Fatalf("dashboard after register status=%d (want 200)", resp.StatusCode)
+	}
+
+	// --- wrong password must NOT create a session (raw POST: itLogin would fatal on non-302) ---
+	jarBad, _ := cookiejar.New(nil)
+	cBad := &http.Client{Jar: jarBad, Timeout: 30 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	rb, err := cBad.PostForm(itBase+"/login", url.Values{"username": {u}, "password": {"wrongpass99"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, rb.Body)
+	rb.Body.Close()
+	if rb.StatusCode == http.StatusFound {
+		t.Fatalf("bad login got 302 (session created for wrong password)")
+	}
+	rb2, _ := cBad.Get(itBase + "/") // unauthenticated -> bounced to /login
+	io.Copy(io.Discard, rb2.Body)
+	rb2.Body.Close()
+	if rb2.StatusCode != http.StatusFound {
+		t.Fatalf("unauth dashboard status=%d (want 302 to /login)", rb2.StatusCode)
+	}
+
+	// --- correct password works ---
+	good := itLogin(t, u, "password123") // expects 302 internally
+	resp3, _ := good.Get(itBase + "/")
+	io.Copy(io.Discard, resp3.Body)
+	resp3.Body.Close()
+	if resp3.StatusCode != 200 {
+		t.Fatalf("good login dashboard status=%d (want 200)", resp3.StatusCode)
+	}
+
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u) // cascades sessions/tokens/cases
 }
