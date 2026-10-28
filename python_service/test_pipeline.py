@@ -63,3 +63,39 @@ def test_detect_max_faces(pipeline):
     img = cv2.imread(str(MULTI_FACE_IMG))
     top2 = pipeline.detect(img, max_faces=2)
     assert len(top2) == 2
+
+
+# ---------- stage 2: alignment ----------
+
+def test_alignment_output(pipeline):
+    img = cv2.imread(str(MULTI_FACE_IMG))
+    face = pipeline.detect(img)[0]
+    aligned = pipeline.align(img, face["landmarks"])
+    assert aligned.shape == (112, 112, 3)
+    assert aligned.dtype == np.uint8
+    assert float(aligned.mean()) > 5.0          # not a black crop — face content present
+
+
+# ---------- stage 3: embedding ----------
+
+def test_embedding_properties(pipeline):
+    img = cv2.imread(str(LOW_QUALITY_IMG))
+    face = pipeline.detect(img)[0]
+    emb = np.asarray(pipeline.embed(pipeline.align(img, face["landmarks"])))
+    assert emb.shape == (512,)
+    assert float(np.linalg.norm(emb)) == pytest.approx(1.0, abs=1e-4)   # L2-normalized
+    assert bool(np.isfinite(emb).all())
+
+
+def test_embedding_deterministic(pipeline):
+    img = cv2.imread(str(MULTI_FACE_IMG))
+    e1 = np.asarray(pipeline.process(img)["faces"][0]["embedding"])
+    e2 = np.asarray(pipeline.process(img)["faces"][0]["embedding"])
+    assert float(np.max(np.abs(e1 - e2))) < 1e-5   # CPU onnxruntime is deterministic (measured: 0.0)
+
+
+def test_embeddings_discriminative(pipeline):
+    faces = pipeline.process(cv2.imread(str(MULTI_FACE_IMG)))["faces"]
+    e0, e1 = np.asarray(faces[0]["embedding"]), np.asarray(faces[1]["embedding"])
+    assert float(e0 @ e0) == pytest.approx(1.0, abs=1e-4)   # self-similarity ~ 1
+    assert float(e0 @ e1) < 0.3                              # different people (measured: 0.2001)
