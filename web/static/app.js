@@ -229,7 +229,10 @@
           var total = d.image_count || 0, done = d.processed_count || 0;
           var pct = total ? Math.round((done / total) * 100) : 0;
           if (pbar) pbar.style.width = pct + "%";
-          if (ptxt) ptxt.textContent = done + " / " + total + " (" + pct + "%)";
+          if (ptxt) {
+            var fail = d.failed_count || 0;
+            ptxt.textContent = done + " / " + total + " (" + pct + "%)" + (fail ? " · " + fail + " failed" : "");
+          }
           if (d.status === "ready" || d.status === "error") { location.reload(); return; }
           setTimeout(tick, 2000);
         })
