@@ -144,6 +144,7 @@
   "up_rejected_title": "{n} file(s) were not imported:",
   "up_reason_not_an_image": "not an image (bad magic bytes)",
   "up_reason_too_large": "exceeds 64 MB limit",
+  "selected_query_face": "Selected query face",
   "upload_folder_btn": "Choose folder…",
   "howitworks_title": "How face recognition works — and how to use this app responsibly",
   "hiw_s1_h2": "What this app does — and what it never decides",

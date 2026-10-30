@@ -47,7 +47,7 @@ func HowItWorksPage(c *gin.Context) { renderPage(c, 200, "how_it_works", gin.H{}
 // 'unsafe-inline' for scripts and styles because the layout uses a pre-paint
 // theme script and inline style attributes; tighten once those move to files.
 func securityHeaders() gin.HandlerFunc {
-	csp := "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	csp := "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 	return func(c *gin.Context) {
 		h := c.Writer.Header()
 		h.Set("Content-Security-Policy", csp)

@@ -978,6 +978,23 @@ func TestStoredFileNamingAndFilenameVisibility(t *testing.T) {
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
 
+func TestSearchPageShowsQueryPreviews(t *testing.T) {
+	c, u := itNewUser(t, "IT Prev")
+	resp, err := c.Get(itBase + "/search")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	bodyStr := string(b)
+	for _, want := range []string{`id="probe-preview"`, `id="picked-face-box"`, `id="probe-file"`} {
+		if !strings.Contains(bodyStr, want) {
+			t.Fatalf("/search missing %s", want)
+		}
+	}
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
+
 func TestMyStats(t *testing.T) {
 	c, u := itNewUser(t, "IT Stats")
 	caseID := itCreateCase(t, c, "IT stats "+u)

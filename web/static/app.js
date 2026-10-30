@@ -169,6 +169,14 @@
             d.classList.add("selected");
             d.style.outline = "2px solid rgb(var(--c-primary))";
             pickedFace.value = f.id;
+            var pbox = document.getElementById("picked-face-box");
+            var pimg = document.getElementById("picked-face-img");
+            if (pbox && pimg) {
+              pimg.src = "/img/" + encodeURIComponent(f.img);
+              pimg.setAttribute("data-bboxes", JSON.stringify([[f.bx, f.by, f.bw, f.bh]]));
+              pbox.style.display = "";
+              requestAnimationFrame(function () { drawBoxes(pimg); });
+            }
           });
           pickerFaces.appendChild(d);
         });
@@ -180,6 +188,24 @@
     }
     pickerCase.addEventListener("change", loadPicker);
     if (pickerCase.value) loadPicker(); // preselected case (from ?face_id= link)
+  }
+
+  /* ---------- search page: live preview of the selected probe file ---------- */
+  var probeFile = document.getElementById("probe-file");
+  if (probeFile) {
+    var probePrev = document.getElementById("probe-preview");
+    var prevImg = document.getElementById("probe-preview-img");
+    var prevName = document.getElementById("probe-preview-name");
+    var prevURL = null;
+    probeFile.addEventListener("change", function () {
+      if (prevURL) URL.revokeObjectURL(prevURL);
+      var f = probeFile.files && probeFile.files[0];
+      if (!f || !probePrev) return;
+      prevURL = URL.createObjectURL(f);
+      prevImg.src = prevURL;
+      prevName.textContent = f.name + " (" + (f.size / 1048576).toFixed(1) + " MB)";
+      probePrev.style.display = "flex";
+    });
   }
 
   /* ---------- results page: cutoff slider ---------- */

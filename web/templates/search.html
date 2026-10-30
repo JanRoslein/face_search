@@ -31,13 +31,23 @@
         {{range .Cases}}<option value="{{.ID}}"{{if eq $.PreselectCase .ID}} selected{{end}}>{{.Title}}</option>{{end}}
       </select>
       <div id="picker-faces" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+      <!-- preview of the face that will be used as the query -->
+      <div id="picked-face-box" style="display:none" class="mt-3">
+        <p class="text-sm font-medium mb-1">{{.L.T "selected_query_face"}}</p>
+        <div class="relative inline-block max-w-[160px]"><img id="picked-face-img" src="" alt="" class="w-full rounded-eds"></div>
+      </div>
     </div>
     <input type="hidden" name="query_face_id" id="picked-face">
     <div id="probe-box">
       <label class="btn btn-outlined cursor-pointer inline-flex">
         {{.L.T "probe_image"}}
-        <input type="file" name="probe" accept=".jpg,.jpeg,.png,.webp,.bmp" class="hidden">
+        <input type="file" name="probe" id="probe-file" accept=".jpg,.jpeg,.png,.webp,.bmp" class="hidden">
       </label>
+      <!-- live preview of the selected probe (client-side, before submit) -->
+      <div id="probe-preview" style="display:none" class="mt-3 flex items-center gap-2 flex-wrap">
+        <img id="probe-preview-img" src="" alt="" style="max-height:20rem" class="rounded-eds">
+        <span id="probe-preview-name" class="muted text-xs"></span>
+      </div>
     </div>
   </section>
 
