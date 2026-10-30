@@ -248,12 +248,19 @@ func CaseDetailPage(c *gin.Context) {
 		}
 	}
 
+	var upRejected struct{ Accepted int; Rejects []uploadReject }
+	if v, ok := uploadFlash.Get("up:" + caseID); ok {
+		uploadFlash.Delete("up:" + caseID)
+		upRejected = v.(struct{ Accepted int; Rejects []uploadReject })
+	}
+
 	renderPage(c, 200, "case_detail", gin.H{
-		"Case":     cr,
-		"Images":   images,
-		"Shares":   shares,
-		"UpErr":    c.Query("up_err"),
-		"ShareErr": c.Query("share_err"),
+		"Case":       cr,
+		"Images":     images,
+		"Shares":     shares,
+		"UpErr":      c.Query("up_err"),
+		"ShareErr":   c.Query("share_err"),
+		"UpRejected": upRejected,
 	})
 }
 

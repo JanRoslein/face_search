@@ -42,3 +42,33 @@ func TestSanitizeFilename(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateImageMagic(t *testing.T) {
+	jpg := append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, make([]byte, 20)...)
+	png := append([]byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}, make([]byte, 4)...)
+	webp := []byte("RIFF\x00\x00\x00\x00WEBP")
+	bmp := append([]byte{'B', 'M'}, make([]byte, 8)...)
+	okCases := []struct {
+		ext  string
+		head []byte
+	}{
+		{".jpg", jpg}, {".jpeg", jpg}, {".png", png}, {".webp", webp}, {".bmp", bmp},
+	}
+	for _, c := range okCases {
+		if !validateImageMagic(c.ext, c.head) {
+			t.Errorf("validateImageMagic(%q) = false, want true", c.ext)
+		}
+	}
+	badHead := []byte("this is definitely not an image")
+	for _, ext := range []string{".jpg", ".jpeg", ".png", ".webp", ".bmp"} {
+		if validateImageMagic(ext, badHead) {
+			t.Errorf("validateImageMagic(%q, text bytes) = true, want false", ext)
+		}
+	}
+	if validateImageMagic(".gif", []byte{0x47, 0x49, 0x46}) {
+		t.Error("validateImageMagic(.gif) = true, want false")
+	}
+	if validateImageMagic(".jpg", nil) || validateImageMagic(".png", []byte{0x89}) {
+		t.Error("short/empty heads must not match")
+	}
+}

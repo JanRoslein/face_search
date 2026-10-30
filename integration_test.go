@@ -885,6 +885,60 @@ func TestProgressWithFailedImages(t *testing.T) {
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
 
+func TestUploadRejectsNonImageAndOversized(t *testing.T) {
+	c, u := itNewUser(t, "IT Reject")
+	caseID := itCreateCase(t, c, "IT reject "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	valid, err := os.ReadFile("test_images/face_to_identify.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	oversized := make([]byte, maxFileBytes+1) // 64 MB + 1 byte
+	for i := range oversized {
+		oversized[i] = 'x'
+	}
+
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	add := func(name string, data []byte) { fw, _ := mw.CreateFormFile("files", name); fw.Write(data) }
+	add("valid.webp", valid)
+	add("fake.jpg", []byte("not a jpeg at all")) // bad magic bytes
+	add("toolarge.png", oversized)               // over the 64 MB cap
+	mw.Close()
+
+	req, _ := http.NewRequest("POST", itBase+"/api/v1/cases/"+caseID+"/images", &body)
+	req.Header.Set("Authorization", "Bearer "+tok)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("upload status=%d (want 202)", resp.StatusCode)
+	}
+
+	var n int
+	db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1`, caseID).Scan(&n)
+	if n != 1 {
+		t.Fatalf("images in DB = %d (want exactly the 1 valid file)", n)
+	}
+
+	page, _ := c.Get(itBase + "/case/" + caseID)
+	b, _ := io.ReadAll(page.Body)
+	page.Body.Close()
+	bodyStr := string(b)
+	if !strings.Contains(bodyStr, "fake.jpg") || !strings.Contains(bodyStr, "toolarge.png") {
+		t.Fatalf("rejection banner missing rejected filenames (body head: %.500s)", bodyStr)
+	}
+
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
+
 func TestMyStats(t *testing.T) {
 	c, u := itNewUser(t, "IT Stats")
 	caseID := itCreateCase(t, c, "IT stats "+u)

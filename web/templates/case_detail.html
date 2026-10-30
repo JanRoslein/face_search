@@ -16,6 +16,8 @@
 </div>
 
 {{if .UpErr}}<div class="banner-error">{{.L.P "up_err" .UpErr}}</div>{{end}}
+{{if .UpRejected.Rejects}}<div class="banner-error"><strong>{{.L.TArgs "up_rejected_title" "n" (printf "%d" (len .UpRejected.Rejects))}}</strong>
+  {{range $r := .UpRejected.Rejects}} <span title="{{$r.Name}}">{{$r.Name}}</span> ({{$.L.P "up_reason" $r.Reason}}){{end}}</div>{{end}}
 {{if .ShareErr}}<div class="banner-error">{{.L.P "share_err" .ShareErr}}</div>{{end}}
 
 <!-- live progress: polled by app.js every 2 s while processing -->

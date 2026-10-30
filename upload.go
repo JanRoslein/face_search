@@ -23,9 +23,9 @@ import (
 
 const (
 	maxFilesPerUpload  = 200
-	maxFileBytes       = 15 << 20                       // 15 MB per image
-	maxZipBytes        = 150 << 20                      // compressed zip cap
-	maxZipUncompressed = 300 << 20                      // total extracted cap (zip-bomb guard)
+	maxFileBytes       = 64 << 20                       // 64 MB per image
+	maxZipBytes        = 512 << 20                      // compressed zip cap
+	maxZipUncompressed = 1 << 30                        // total extracted cap (zip-bomb guard)
 	allowedImageExts   = " .jpg .jpeg .png .webp .bmp " // space-padded both ends for the " ext " lookup
 )
 
@@ -41,6 +41,31 @@ func sanitizeFilename(name string) string {
 	}
 	return name
 }
+
+// validateImageMagic checks the leading bytes against the extension. The
+// client-supplied Content-Type is untrusted; magic bytes are the source of truth.
+func validateImageMagic(ext string, head []byte) bool {
+	switch strings.ToLower(ext) {
+	case ".jpg", ".jpeg":
+		return len(head) >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF
+	case ".png":
+		return len(head) >= 8 && bytes.Equal(head[:8], []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A})
+	case ".webp":
+		return len(head) >= 12 && string(head[0:4]) == "RIFF" && string(head[8:12]) == "WEBP"
+	case ".bmp":
+		return len(head) >= 2 && head[0] == 'B' && head[1] == 'M'
+	}
+	return false
+}
+
+type uploadReject struct {
+	Name   string
+	Reason string // i18n code suffix, resolved via .L.P("up_reason", reason)
+}
+
+// uploadFlash is a one-shot per-case report of the last upload (rejected files),
+// rendered as a banner on the next case page load and cleared when consumed.
+var uploadFlash = NewTTLCache(5 * time.Minute)
 
 // ---------- python pipeline client ----------
 
@@ -279,6 +304,7 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 	var newImageIDs []string
 	added := 0
 	errKey := ""
+	var rejects []uploadReject
 
 	for _, fh := range c.Request.MultipartForm.File["files"] {
 		if added >= maxFilesPerUpload || errKey != "" {
@@ -293,7 +319,7 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 				errKey = "io"
 				continue
 			}
-			n, zerr := ingestZipPart(rc, dir, caseID, &newImageIDs)
+			n, zerr := ingestZipPart(rc, dir, caseID, &newImageIDs, &rejects)
 			rc.Close()
 			if zerr != nil {
 				log.Printf("zip ingest: %v", zerr)
@@ -302,32 +328,29 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 			}
 			added += n
 		default:
-			if !isAllowedImage(name) || fh.Size > maxFileBytes {
-				continue // skip disallowed or oversized files silently
+			ext := strings.ToLower(filepath.Ext(name))
+			if !isAllowedImage(name) {
+				rejects = append(rejects, uploadReject{name, "not_an_image"})
+				continue
 			}
 			src, err := fh.Open()
 			if err != nil {
 				errKey = "io"
 				break
 			}
-			id := randomHex(16) + strings.ToLower(filepath.Ext(name))
-			dst, err := os.Create(filepath.Join(dir, id))
-			if err != nil {
-				src.Close()
-				errKey = "io"
-				break
-			}
-			n, err := io.Copy(dst, io.LimitReader(src, maxFileBytes+1))
-			dst.Close()
+			raw, rerr := io.ReadAll(io.LimitReader(src, maxFileBytes+1))
 			src.Close()
-			if err != nil || n > maxFileBytes {
-				os.Remove(filepath.Join(dir, id))
-				errKey = "size"
-				break
+			if rerr != nil || int64(len(raw)) > maxFileBytes {
+				rejects = append(rejects, uploadReject{name, "too_large"})
+				continue
 			}
-			var iid string
-			if err := db.Pool.QueryRow(`INSERT INTO images (case_id, filename, stored_name, size_bytes) VALUES ($1,$2,$3,$4) RETURNING id`,
-				caseID, name, id, n).Scan(&iid); err != nil {
+			if !validateImageMagic(ext, raw) {
+				rejects = append(rejects, uploadReject{name, "not_an_image"})
+				continue
+			}
+			iid, werr := storeCaseImage(dir, caseID, name, ext, raw)
+			if werr != nil {
+				log.Printf("store image %s: %v", name, werr)
 				errKey = "db"
 				break
 			}
@@ -341,6 +364,9 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 		workers.Enqueue(caseID, newImageIDs)
 	}
 	settleCaseIfIdle(caseID)
+	if len(rejects) > 0 {
+		uploadFlash.Set("up:"+caseID, struct{ Accepted int; Rejects []uploadReject }{added, rejects})
+	}
 	return added, errKey
 }
 
@@ -374,8 +400,9 @@ func UploadHandler(c *gin.Context) {
 }
 
 // ingestZipPart buffers the zip part (capped) and extracts allowed images with
-// per-entry and total size caps to defend against zip bombs.
-func ingestZipPart(part io.Reader, dir, caseID string, newImageIDs *[]string) (int, error) {
+// per-entry and total size caps to defend against zip bombs. Non-image or
+// oversized entries are skipped and reported via rejects, not fatal.
+func ingestZipPart(part io.Reader, dir, caseID string, newImageIDs *[]string, rejects *[]uploadReject) (int, error) {
 	raw, err := io.ReadAll(io.LimitReader(part, maxZipBytes+1))
 	if err != nil {
 		return 0, err
@@ -392,45 +419,55 @@ func ingestZipPart(part io.Reader, dir, caseID string, newImageIDs *[]string) (i
 	for _, zf := range zr.File {
 		name := sanitizeFilename(zf.Name)
 		base := strings.ToLower(name)
-		if zf.FileInfo().IsDir() || strings.HasPrefix(base, "__macosx") || !isAllowedImage(base) {
+		if zf.FileInfo().IsDir() || strings.HasPrefix(base, "__macosx") {
+			continue
+		}
+		ext := filepath.Ext(base)
+		if !isAllowedImage(base) {
+			*rejects = append(*rejects, uploadReject{name, "not_an_image"})
 			continue
 		}
 		if added >= maxFilesPerUpload {
 			break
 		}
-		if zf.UncompressedSize64 > uint64(maxFileBytes) {
-			return 0, fmt.Errorf("entry %s exceeds per-file limit", name)
-		}
 		rc, err := zf.Open()
 		if err != nil {
 			continue
 		}
-		id := randomHex(16) + strings.ToLower(filepath.Ext(name))
-		dst, err := os.Create(filepath.Join(dir, id))
-		if err != nil {
-			rc.Close()
-			return 0, err
-		}
-		n, err := io.Copy(dst, io.LimitReader(rc, maxFileBytes+1))
-		dst.Close()
+		data, rerr := io.ReadAll(io.LimitReader(rc, maxFileBytes+1))
 		rc.Close()
-		if err != nil || n > maxFileBytes {
-			os.Remove(filepath.Join(dir, id))
-			return 0, fmt.Errorf("entry %s exceeds per-file limit", name)
+		if rerr != nil || int64(len(data)) > maxFileBytes {
+			*rejects = append(*rejects, uploadReject{name, "too_large"})
+			continue
 		}
-		extracted += n
+		if !validateImageMagic(ext, data) {
+			*rejects = append(*rejects, uploadReject{name, "not_an_image"})
+			continue
+		}
+		iid, werr := storeCaseImage(dir, caseID, name, ext, data)
+		if werr != nil {
+			return 0, werr
+		}
+		extracted += int64(len(data))
 		if extracted > maxZipUncompressed {
-			os.Remove(filepath.Join(dir, id))
 			return 0, fmt.Errorf("zip uncompressed size exceeds limit (possible zip bomb)")
-		}
-		var iid string
-		err = db.Pool.QueryRow(`INSERT INTO images (case_id, filename, stored_name, size_bytes) VALUES ($1,$2,$3,$4) RETURNING id`,
-			caseID, name, id, n).Scan(&iid)
-		if err != nil {
-			return 0, err
 		}
 		*newImageIDs = append(*newImageIDs, iid)
 		added++
 	}
 	return added, nil
+}
+
+// storeCaseImage writes the bytes under the case dir named after a fresh UUID,
+// which becomes the image's primary key (images.id == stored name without ext).
+// The original upload filename is kept in images.filename for display/downloads.
+func storeCaseImage(dir, caseID, name, ext string, raw []byte) (string, error) {
+	id := randomUUID() // github.com/google/uuid via the search.go helper — no hashing involved
+	stored := id + ext
+	if err := os.WriteFile(filepath.Join(dir, stored), raw, 0o640); err != nil {
+		return "", err
+	}
+	err := db.Pool.QueryRow(`INSERT INTO images (id, case_id, filename, stored_name, size_bytes) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
+		id, caseID, name, stored, int64(len(raw))).Scan(&id)
+	return id, err
 }
