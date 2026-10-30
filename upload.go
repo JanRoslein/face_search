@@ -365,7 +365,10 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 	}
 	settleCaseIfIdle(caseID)
 	if len(rejects) > 0 {
-		uploadFlash.Set("up:"+caseID, struct{ Accepted int; Rejects []uploadReject }{added, rejects})
+		uploadFlash.Set("up:"+caseID, struct {
+			Accepted int
+			Rejects  []uploadReject
+		}{added, rejects})
 	}
 	return added, errKey
 }

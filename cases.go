@@ -248,10 +248,16 @@ func CaseDetailPage(c *gin.Context) {
 		}
 	}
 
-	var upRejected struct{ Accepted int; Rejects []uploadReject }
+	var upRejected struct {
+		Accepted int
+		Rejects  []uploadReject
+	}
 	if v, ok := uploadFlash.Get("up:" + caseID); ok {
 		uploadFlash.Delete("up:" + caseID)
-		upRejected = v.(struct{ Accepted int; Rejects []uploadReject })
+		upRejected = v.(struct {
+			Accepted int
+			Rejects  []uploadReject
+		})
 	}
 
 	renderPage(c, 200, "case_detail", gin.H{
