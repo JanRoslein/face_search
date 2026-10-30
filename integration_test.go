@@ -779,6 +779,7 @@ func TestCaseProgressStatus(t *testing.T) {
 		Status         string `json:"status"`
 		ImageCount     int    `json:"image_count"`
 		ProcessedCount int    `json:"processed_count"`
+		FailedCount    int    `json:"failed_count"`
 		FaceCount      int    `json:"face_count"`
 	}
 	deadline := time.Now().Add(90 * time.Second)
@@ -804,6 +805,9 @@ func TestCaseProgressStatus(t *testing.T) {
 	if d.ImageCount != 2 || d.ProcessedCount != 2 || d.FaceCount != 6 {
 		t.Fatalf("progress data wrong: %+v (want images=2 processed=2 faces=6)", d)
 	}
+	if d.FailedCount != 0 {
+		t.Fatalf("unexpected failed_count=%d", d.FailedCount)
+	}
 
 	// the API case JSON must carry processed_count too (REST consumers poll this one)
 	req, _ := http.NewRequest("GET", itBase+"/api/v1/cases/"+caseID, nil)
@@ -818,6 +822,62 @@ func TestCaseProgressStatus(t *testing.T) {
 	json.Unmarshal(b2, &apiCase)
 	if pc, ok := apiCase["processed_count"].(float64); !ok || int(pc) != 2 {
 		t.Fatalf("API case JSON missing processed_count=2: %v", apiCase["processed_count"])
+	}
+
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
+
+func TestProgressWithFailedImages(t *testing.T) {
+	c, u := itNewUser(t, "IT FailProg")
+	caseID := itCreateCase(t, c, "IT failprog "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, err := os.ReadFile("test_images/faces_test.webp") // 5 faces, valid
+	if err != nil {
+		t.Fatal(err)
+	}
+	// passes the JPEG magic check (FF D8 FF) but is undecodable -> pipeline HTTP 400
+	corruptJpg := append([]byte{0xFF, 0xD8, 0xFF, 0xE0}, bytes.Repeat([]byte("B"), 512)...)
+
+	zb := itBuildZip(t, map[string][]byte{"good.webp": multi, "corrupt.jpg": corruptJpg})
+	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
+		t.Fatalf("upload %d", sc)
+	}
+
+	var d struct {
+		Status         string `json:"status"`
+		ImageCount     int    `json:"image_count"`
+		ProcessedCount int    `json:"processed_count"`
+		FailedCount    int    `json:"failed_count"`
+		FaceCount      int    `json:"face_count"`
+	}
+	deadline := time.Now().Add(90 * time.Second)
+	for time.Now().Before(deadline) {
+		resp, err := c.Get(itBase + "/case/" + caseID + "/status")
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(resp.Body)
+		resp.Body.Close()
+		json.Unmarshal(b, &d)
+		if d.Status == "ready" || d.Status == "error" {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
+	}
+	if d.Status != "ready" {
+		t.Fatalf("case not ready despite per-image failure tracking: %+v", d)
+	}
+	if d.ImageCount != 2 || d.ProcessedCount != 2 || d.FailedCount != 1 || d.FaceCount != 5 {
+		t.Fatalf("progress data wrong: %+v (want images=2 settled=2 failed=1 faces=5)", d)
+	}
+
+	var status, reason string
+	db.Pool.QueryRow(`SELECT status, COALESCE(fail_reason,'') FROM images WHERE case_id=$1 AND filename='corrupt.jpg'`, caseID).Scan(&status, &reason)
+	if status != "failed" || !strings.Contains(reason, "decode") {
+		t.Fatalf("corrupt image row: status=%q reason=%q (want failed + decode error)", status, reason)
 	}
 
 	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)

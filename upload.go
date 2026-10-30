@@ -144,60 +144,70 @@ func (w *WorkerPool) processJob(j job) {
 	w.finalizeCase(j.caseID)
 }
 
+// markImageFailed records a per-image processing failure. The case itself is NOT
+// marked 'error': it settles to 'ready' with a failed count (see finalizeCase).
+func markImageFailed(imageID, reason string) {
+	db.Pool.Exec(`UPDATE images SET status='failed', fail_reason=$2 WHERE id=$1`, imageID, reason)
+}
+
 // processImage runs the Python pipeline for one stored image and persists faces.
 func (w *WorkerPool) processImage(caseID, imageID string) {
 	var stored string
 	if err := w.db.Pool.QueryRow(`SELECT stored_name FROM images WHERE id=$1`, imageID).Scan(&stored); err != nil {
 		log.Printf("image %s: lookup failed: %v", imageID, err)
+		markImageFailed(imageID, "db lookup failed")
 		return
 	}
 	p := filepath.Join(cfg.DataDir, "uploads", caseID, stored)
-	if _, err := os.Stat(p); err != nil {
-		log.Printf("stored image not found on disk: case=%s image=%s path=%s", caseID, imageID, p)
-		return
-	}
 	raw, err := os.ReadFile(p)
 	if err != nil {
 		log.Printf("read %s: %v", p, err)
+		markImageFailed(imageID, "stored file missing or unreadable")
 		return
 	}
 	out, err := w.callPython(raw)
 	if err != nil {
 		log.Printf("pipeline failed for image %s (case %s): %v", imageID, caseID, err)
-		w.db.Pool.Exec(`UPDATE cases SET status='error' WHERE id=$1`, caseID)
+		markImageFailed(imageID, "pipeline: "+err.Error())
 		return
 	}
 
 	tx, err := w.db.Pool.Begin()
 	if err != nil {
 		log.Printf("tx: %v", err)
+		markImageFailed(imageID, "db tx failed")
 		return
 	}
 	defer tx.Rollback()
 	for _, f := range out.Faces {
 		lm, _ := json.Marshal(f.Landmarks)
-		_, err = tx.Exec(`INSERT INTO faces (image_id, bbox_x, bbox_y, bbox_w, bbox_h, det_score, landmarks, embedding)
+		if _, err = tx.Exec(`INSERT INTO faces (image_id, bbox_x, bbox_y, bbox_w, bbox_h, det_score, landmarks, embedding)
 			VALUES ($1,$2,$3,$4,$5,$6,$7,$8::vector)`,
-			imageID, f.BBox[0], f.BBox[1], f.BBox[2], f.BBox[3], f.Score, lm, vecLiteral(f.Embedding))
-		if err != nil {
+			imageID, f.BBox[0], f.BBox[1], f.BBox[2], f.BBox[3], f.Score, lm, vecLiteral(f.Embedding)); err != nil {
 			log.Printf("insert face: %v", err)
+			markImageFailed(imageID, "db insert failed")
 			return
 		}
 	}
-	tx.Exec(`UPDATE images SET width=$2, height=$3, face_count=$4 WHERE id=$1`, imageID, out.Width, out.Height, len(out.Faces))
+	if _, err = tx.Exec(`UPDATE images SET width=$2, height=$3, face_count=$4, status='done' WHERE id=$1`,
+		imageID, out.Width, out.Height, len(out.Faces)); err != nil {
+		log.Printf("update image dims: %v", err)
+		markImageFailed(imageID, "db update failed")
+		return
+	}
 	if err := tx.Commit(); err != nil {
 		log.Printf("commit: %v", err)
+		markImageFailed(imageID, "db commit failed")
 		return
 	}
 
 	w.db.Pool.Exec(`UPDATE cases SET face_count=(SELECT count(*) FROM faces f JOIN images i ON i.id=f.image_id WHERE i.case_id=$1), updated_at=now() WHERE id=$1`, caseID)
 }
 
-// finalizeCase marks the case ready once every image has been processed
-// (processed == width set by the pipeline, including zero-face images).
+// finalizeCase marks the case ready once every image has settled (done or failed).
 func (w *WorkerPool) finalizeCase(caseID string) {
 	var pending int
-	w.db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1 AND width IS NULL`, caseID).Scan(&pending)
+	w.db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1 AND status NOT IN ('done','failed')`, caseID).Scan(&pending)
 	if pending == 0 {
 		w.db.Pool.Exec(`UPDATE cases SET status='ready', updated_at=now() WHERE id=$1 AND status<>'error'`, caseID)
 	}
@@ -218,7 +228,7 @@ func (w *WorkerPool) RecoverStuckCases() (int, error) {
 	rows.Close()
 	total := 0
 	for _, cid := range caseIDs {
-		irows, err := w.db.Pool.Query(`SELECT id FROM images WHERE case_id=$1 AND width IS NULL`, cid)
+		irows, err := w.db.Pool.Query(`SELECT id FROM images WHERE case_id=$1 AND status='pending'`, cid)
 		if err != nil {
 			continue
 		}
@@ -339,7 +349,7 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 // stuck in "processing" forever).
 func settleCaseIfIdle(caseID string) {
 	var pending int
-	db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1 AND width IS NULL`, caseID).Scan(&pending)
+	db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1 AND status NOT IN ('done','failed')`, caseID).Scan(&pending)
 	if pending == 0 {
 		db.Pool.Exec(`UPDATE cases SET status='ready', updated_at=now() WHERE id=$1 AND status='processing'`, caseID)
 	}

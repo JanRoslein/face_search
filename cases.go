@@ -48,6 +48,7 @@ type CaseRow struct {
 	ImageCount     int
 	FaceCount      int
 	ProcessedCount int
+	FailedCount    int
 	CreatedAt      time.Time
 	IsOwner        bool
 	OwnerName      string
@@ -55,7 +56,7 @@ type CaseRow struct {
 
 func listAccessibleCases(userID int64) ([]CaseRow, error) {
 	rows, err := db.Pool.Query(`
-		SELECT c.id, c.owner_id, c.title, c.description, c.status, c.image_count, c.face_count, (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.width IS NOT NULL), c.created_at,
+		SELECT c.id, c.owner_id, c.title, c.description, c.status, c.image_count, c.face_count, (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')), (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'), c.created_at,
 		       (c.owner_id = $1), COALESCE(u.display_name, u.username)
 		FROM cases c JOIN users u ON u.id = c.owner_id
 		WHERE c.owner_id = $1 OR EXISTS (SELECT 1 FROM case_shares s WHERE s.case_id = c.id AND s.user_id = $1)
@@ -67,7 +68,7 @@ func listAccessibleCases(userID int64) ([]CaseRow, error) {
 	var out []CaseRow
 	for rows.Next() {
 		var cr CaseRow
-		if err := rows.Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description, &cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.CreatedAt, &cr.IsOwner, &cr.OwnerName); err != nil {
+		if err := rows.Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description, &cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &cr.CreatedAt, &cr.IsOwner, &cr.OwnerName); err != nil {
 			return nil, err
 		}
 		out = append(out, cr)
@@ -150,14 +151,16 @@ type FaceRow struct {
 }
 
 type ImageRow struct {
-	ID        string
-	Filename  string
-	Width     sql.NullInt32
-	Height    sql.NullInt32
-	SizeBytes int64
-	FaceCount int
-	Faces     []FaceRow
-	URL       string
+	ID         string
+	Filename   string
+	Width      sql.NullInt32
+	Height     sql.NullInt32
+	SizeBytes  int64
+	FaceCount  int
+	Status     string
+	FailReason sql.NullString
+	Faces      []FaceRow
+	URL        string
 }
 
 // CaseStatusJSON returns machine-readable progress for the UI's polling loop.
@@ -170,15 +173,15 @@ func CaseStatusJSON(c *gin.Context) {
 	}
 	var cr CaseRow
 	err := db.Pool.QueryRow(`SELECT id, owner_id, title, description, status, image_count, face_count,
-		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.width IS NOT NULL), created_at
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')), (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'), created_at
 		FROM cases c WHERE id=$1`, caseID).Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description,
-		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.CreatedAt)
+		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &cr.CreatedAt)
 	if err != nil {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
 	c.JSON(200, gin.H{"status": cr.Status, "image_count": cr.ImageCount,
-		"processed_count": cr.ProcessedCount, "face_count": cr.FaceCount})
+		"processed_count": cr.ProcessedCount, "failed_count": cr.FailedCount, "face_count": cr.FaceCount})
 }
 
 func CaseDetailPage(c *gin.Context) {
@@ -190,9 +193,9 @@ func CaseDetailPage(c *gin.Context) {
 	}
 	var cr CaseRow
 	err := db.Pool.QueryRow(`SELECT id, owner_id, title, description, status, image_count, face_count,
-		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.width IS NOT NULL), created_at
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')), (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'), created_at
 		FROM cases c WHERE id=$1`, caseID).Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description,
-		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.CreatedAt)
+		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &cr.CreatedAt)
 	if err != nil {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
@@ -200,7 +203,7 @@ func CaseDetailPage(c *gin.Context) {
 	cr.IsOwner = cr.OwnerID == u.ID
 
 	var images []ImageRow
-	rows, err := db.Pool.Query(`SELECT id, filename, width, height, size_bytes, face_count FROM images WHERE case_id=$1 ORDER BY created_at`, caseID)
+	rows, err := db.Pool.Query(`SELECT id, filename, width, height, size_bytes, face_count, status, fail_reason FROM images WHERE case_id=$1 ORDER BY created_at`, caseID)
 	if err != nil {
 		c.Error(err)
 		c.Status(500)
@@ -208,7 +211,7 @@ func CaseDetailPage(c *gin.Context) {
 	}
 	for rows.Next() {
 		var im ImageRow
-		rows.Scan(&im.ID, &im.Filename, &im.Width, &im.Height, &im.SizeBytes, &im.FaceCount)
+		rows.Scan(&im.ID, &im.Filename, &im.Width, &im.Height, &im.SizeBytes, &im.FaceCount, &im.Status, &im.FailReason)
 		im.URL = "/img/" + im.ID
 		images = append(images, im)
 	}

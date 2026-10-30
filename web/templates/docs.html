@@ -29,7 +29,7 @@ The web UI uses session cookies + CSRF tokens instead; the REST API is stateless
 <h3 class="text-base font-semibold mt-4 mb-1"><span class="docs-method">GET</span> /api/v1/cases</h3>
 <p>Lists all cases the user owns or has been granted access to.</p>
 <pre><code>[ { "id": "…uuid…", "title": "Incident 2026-114", "description": "", "status": "ready",
-    "image_count": 12, "face_count": 31, "owner": true, "created_at": "2026-10-27T12:00:00Z" } ]</code></pre>
+    "image_count": 12, "face_count": 31, "processed_count": 12, "failed_count": 0, "owner": true, "created_at": "2026-10-27T12:00:00Z" } ]</code></pre>
 
 <h3 class="text-base font-semibold mt-4 mb-1"><span class="docs-method">POST</span> /api/v1/cases</h3>
 <p>Creates a case. Body:</p>
