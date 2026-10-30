@@ -939,6 +939,45 @@ func TestUploadRejectsNonImageAndOversized(t *testing.T) {
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
 
+func TestStoredFileNamingAndFilenameVisibility(t *testing.T) {
+	c, u := itNewUser(t, "IT Name")
+	caseID := itCreateCase(t, c, "IT name "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	multi, err := os.ReadFile("test_images/faces_test.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	zb := itBuildZip(t, map[string][]byte{"faces_test.webp": multi})
+	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
+		t.Fatalf("upload %d", sc)
+	}
+
+	var imgID, stored string
+	db.Pool.QueryRow(`SELECT id, stored_name FROM images WHERE case_id=$1`, caseID).Scan(&imgID, &stored)
+	if want := imgID + ".webp"; stored != want {
+		t.Fatalf("stored_name=%q (want the image UUID + ext: %q)", stored, want)
+	}
+	if _, err := os.Stat(cfg.DataDir + "/uploads/" + caseID + "/" + stored); err != nil {
+		t.Fatalf("stored file missing on disk: %v", err)
+	}
+
+	page, _ := c.Get(itBase + "/case/" + caseID)
+	b, _ := io.ReadAll(page.Body)
+	page.Body.Close()
+	bodyStr := string(b)
+	if !strings.Contains(bodyStr, "faces_test.webp") {
+		t.Fatalf("case page missing original filename (body head: %.500s)", bodyStr)
+	}
+	if !strings.Contains(bodyStr, `download="faces_test.webp"`) {
+		t.Fatalf("open/download link must save under the original filename")
+	}
+
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
+
 func TestMyStats(t *testing.T) {
 	c, u := itNewUser(t, "IT Stats")
 	caseID := itCreateCase(t, c, "IT stats "+u)

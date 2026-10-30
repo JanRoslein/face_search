@@ -86,7 +86,7 @@
     </div>
     <figcaption class="p-3 flex items-center justify-between gap-2 text-sm">
       <span class="muted truncate" title="{{$im.Filename}}">{{$im.Filename}}</span>
-      <a href="{{$im.URL}}" download class="btn btn-outlined btn-sm shrink-0">{{.L.T "open"}}</a>
+      <a href="{{$im.URL}}" download="{{$im.Filename}}" class="btn btn-outlined btn-sm shrink-0">{{.L.T "open"}}</a>
     </figcaption>
     {{if not $im.Faces}}<div class="px-3 pb-3 muted text-xs">{{$.L.T "no_faces_found"}}</div>{{end}}
     {{if eq $im.Status "failed"}}<div class="px-3 pb-3 text-xs" style="color:rgb(var(--c-error))" title="{{$im.FailReason}}">⚠ {{$.L.T "img_failed"}} — {{$im.FailReason}}</div>
