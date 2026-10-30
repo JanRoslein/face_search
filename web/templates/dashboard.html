@@ -20,6 +20,7 @@
 <section class="card-elevated card-pad mb-6">
   <h2 class="card-title">{{.L.T "new_case"}}</h2>
   <form method="post" action="/cases" class="flex flex-col md:flex-row gap-3">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="text" name="title" placeholder="{{.L.T "case_title_ph"}}" required maxlength="120" class="form-input md:w-64 !mb-0">
     <input type="text" name="description" placeholder="{{.L.T "case_desc_ph"}}" maxlength="300" class="form-input flex-1 !mb-0">
     <button class="btn btn-filled">{{.L.T "create_case"}}</button>

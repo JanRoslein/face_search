@@ -1,0 +1,70 @@
+# FaceSearch full stack — GPU variant for CUDA 13.0 (Blackwell sm_100/sm_120,
+# plus Turing sm_75 .. Hopper sm_90). Needs an NVIDIA driver new enough for
+# CUDA 13 on the host (driver >= 580.xx). Maxwell/Pascal/Volta GPUs are not
+# supported by CUDA 13 — use docker-compose.cuda-12.yml for those.
+#
+#   db      pgvector Postgres 16        internal network, no host port
+#   python  FastAPI + InsightFace       internal :8001 (SCRFD/ArcFace on GPU)
+#   api     Go REST API + web UI        host :8080 -> container :8080
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: facesearch-db
+    environment:
+      POSTGRES_USER: face_search
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: face_search
+    volumes:
+      - fs_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U face_search -d face_search"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  python:
+    build:
+      context: .
+      dockerfile: python_service/Dockerfile.cuda13
+    image: facesearch-python-cuda13:latest
+    container_name: facesearch-python
+    environment:
+      FS_MODELS_DIR: /app/models/buffalo_l
+      FS_MAX_INFER: "4"
+    expose:
+      - "8001"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: facesearch-api:latest
+    container_name: facesearch-api
+    ports:
+      - "8080:8080"
+    environment:
+      FS_DSN: postgres://face_search:secret@db:5432/face_search?sslmode=disable
+      FS_PY_URL: http://python:8001
+      FS_DATA_DIR: /data
+      FS_WORKERS: "3"
+      # Initial admin account, created only while the users table is empty.
+      # Change before any real deployment.
+      FS_ADMIN_USERNAME: "100000"
+      FS_ADMIN_PASSWORD: secret
+    volumes:
+      - ./data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+      python:
+        condition: service_healthy
+
+volumes:
+  fs_pgdata:

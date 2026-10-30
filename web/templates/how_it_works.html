@@ -3,48 +3,38 @@
 <div class="page-head"><h1 class="page-title">{{.L.T "howitworks_title"}}</h1></div>
 
 <section class="card-elevated card-pad mb-4">
-  <h2 class="text-xl font-bold mt-0">What this app does — and what it never decides</h2>
-  <p class="text-sm leading-relaxed mt-2">FaceSearch detects faces in your uploaded images (InsightFace SCRFD detector),
-  aligns each face to a canonical pose using the five facial landmarks, and converts it into a
-  512-dimensional embedding with an ArcFace model trained on ~2.6M labelled faces (buffalo_l).
-  Searching compares embeddings by cosine similarity: <strong>the higher the score, the more
-  similar two face images are</strong>. Scores range from 0 to 1; in practice different people
-  usually score below ~0.4 and the same person above ~0.5, but there is no universal cutoff.</p>
-  <div class="banner-error !my-3 font-medium">This application only <em>suggests</em> the best-matching faces.
-  It does not identify anyone. The final decision — whether a match is significant, and what it means —
-  is always upon you, the user, who knows the context of the case.</div>
+  <h2 class="text-xl font-bold mt-0">{{.L.T "hiw_s1_h2"}}</h2>
+  <p class="text-sm leading-relaxed mt-2">{{.L.T "hiw_s1_p_pre"}}<strong>{{.L.T "hiw_s1_p_strong"}}</strong>{{.L.T "hiw_s1_p_post"}}</p>
+  <div class="banner-error !my-3 font-medium">{{.L.T "hiw_s1_banner"}}</div>
 </section>
 
 <section class="card-elevated card-pad mb-4">
-  <h2 class="text-xl font-bold mt-0">Why scores can be lower than expected</h2>
+  <h2 class="text-xl font-bold mt-0">{{.L.T "hiw_s2_h2"}}</h2>
   <ul class="text-sm leading-relaxed list-disc pl-5 space-y-1 mt-2">
-    <li><strong>Head angle and pose.</strong> The alignment step corrects small rotations, but a strong yaw (profile view), pitch (looking up/down) or roll changes which facial surfaces are visible. Two photos of the same person taken at very different angles can score noticeably lower than two frontal photos.</li>
-    <li><strong>Age.</strong> Faces change with age progression and regression: soft-tissue volume, skin elasticity and feature proportions all shift over years. A photo from 10–20 years earlier will typically score lower than one from the same year.</li>
-    <li><strong>Significant loss or increase of body fat.</strong> Facial adipose tissue is among the most visible soft-tissue change: major weight gain fills the midface and jawline, major weight loss deepens the orbital and cheek hollows. Both alter the overall face shape that embeddings capture, lowering scores even when identity is unchanged.</li>
-    <li><strong>Other factors:</strong> facial hair, glasses, expression (smile vs neutral), lighting, image resolution and compression artifacts all reduce similarity scores.</li>
+    <li><strong>{{.L.T "hiw_f_angle_lead"}}</strong> {{.L.T "hiw_f_angle_body"}}</li>
+    <li><strong>{{.L.T "hiw_f_age_lead"}}</strong> {{.L.T "hiw_f_age_body"}}</li>
+    <li><strong>{{.L.T "hiw_fat_lead"}}</strong> {{.L.T "hiw_fat_body"}}</li>
+    <li><strong>{{.L.T "hiw_f_other_lead"}}</strong> {{.L.T "hiw_f_other_body"}}</li>
   </ul>
 </section>
 
 <section class="card-elevated card-pad mb-4">
-  <h2 class="text-xl font-bold mt-0">Reviewing significant matches — a forensic-anthropological approach</h2>
-  <p class="text-sm leading-relaxed mt-2">When the app surfaces a high-scoring candidate, treat it as a lead to verify, not a conclusion.
-  Compare the two images side by side and focus on <strong>stable anatomical landmarks and their proportional
-  relationships</strong>, because absolute pixel measurements are meaningless across different cameras, distances and resolutions:</p>
+  <h2 class="text-xl font-bold mt-0">{{.L.T "hiw_s3_h2"}}</h2>
+  <p class="text-sm leading-relaxed mt-2">{{.L.T "hiw_s3_intro_pre"}}<strong>{{.L.T "hiw_s3_intro_strong"}}</strong>{{.L.T "hiw_s3_intro_post"}}</p>
   <ol class="text-sm leading-relaxed list-decimal pl-5 space-y-2 mt-3">
-    <li><strong>Orbitals and brow.</strong> Compare the shape of the eye sockets (round vs almond), the distance between the inner corners of the eyes relative to the width of one eye, and the prominence/angle of the brow ridge. The orbital structure is bony and stable across a lifetime.</li>
-    <li><strong>Nose.</strong> Examine the nasal bridge height, the position and shape of the nose tip relative to the inner canthi, and the width of the alae (nostril wings) compared with the intercanthal distance. The nose is one of the most identity-stable features.</li>
-    <li><strong>Midface proportions.</strong> Compare the vertical thirds: hairline→brow, brow→base of nose, base of nose→chin tip. Disproportion in any third (e.g. a notably longer or shorter lower third) is strong counter-evidence even when individual features look similar.</li>
-    <li><strong>Jaw and chin.</strong> Compare the mandibular angle (square vs narrow), the gonial notch, jawline contour, and chin morphology (pointed, rounded, cleft). Bony jaw structure is stable; soft-tissue fullness around it is not — discount changes consistent with weight gain/loss or ageing.</li>
-    <li><strong>Ears.</strong> Ear shape, helix attachment (attached vs prominent) and the tragus are highly individual and rarely change. Often visible only in profile shots.</li>
-    <li><strong>Unique markers.</strong> Scars, moles, birthmarks, distinctive freckle patterns, or asymmetries (one eyebrow higher, facial asymmetry) carry high weight when present in both images at the same relative position.</li>
+    <li><strong>{{.L.T "hiw_l1_lead"}}</strong> {{.L.T "hiw_l1_body"}}</li>
+    <li><strong>{{.L.T "hiw_l2_lead"}}</strong> {{.L.T "hiw_l2_body"}}</li>
+    <li><strong>{{.L.T "hiw_l3_lead"}}</strong> {{.L.T "hiw_l3_body"}}</li>
+    <li><strong>{{.L.T "hiw_l4_lead"}}</strong> {{.L.T "hiw_l4_body"}}</li>
+    <li><strong>{{.L.T "hiw_l5_lead"}}</strong> {{.L.T "hiw_l5_body"}}</li>
+    <li><strong>{{.L.T "hiw_l6_lead"}}</strong> {{.L.T "hiw_l6_body"}}</li>
   </ol>
-  <p class="text-sm leading-relaxed mt-3">Practical workflow: open several photos of each candidate person to establish their own baseline variation (pose, expression, age range), then check whether the match is consistent across <em>multiple independent landmarks</em>. A single similar feature is common between unrelated people; agreement across orbitals + nose + jaw proportions + at least one unique marker is what makes a match significant. Document which landmarks you compared and why before drawing any conclusion.</p>
+  <p class="text-sm leading-relaxed mt-3">{{.L.T "hiw_s3_workflow"}}</p>
 </section>
 
 <section class="card-filled card-pad">
-  <h2 class="text-lg font-bold mt-0">Disclaimer</h2>
-  <p class="text-sm leading-relaxed mt-2">FaceSearch is an investigative aid for reviewing your own image collections. Its output is a ranked list of similarity candidates, not an identification.
-  Determining identity from facial imagery in any official or legal context requires examination by qualified forensic professionals under the applicable standards and chain-of-custody rules. Always apply professional judgment — the final word is yours.</p>
+  <h2 class="text-lg font-bold mt-0">{{.L.T "hiw_s4_h2"}}</h2>
+  <p class="text-sm leading-relaxed mt-2">{{.L.T "hiw_s4_p"}}</p>
 </section>
 {{template "pagefoot" .}}
 {{end}}

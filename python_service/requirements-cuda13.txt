@@ -1,0 +1,11 @@
+# FaceSearch inference service — GPU CUDA 13.0 variant (Blackwell + sm_75..sm_90).
+fastapi==0.162.0
+uvicorn==0.54.0
+pydantic==2.14.1
+numpy==2.4.6
+onnxruntime-gpu==1.31.1  # PyPI wheel built with CUDA 13.0 + cuDNN 9.x (see Dockerfile.cuda13)
+opencv-python==5.0.0.93
+scipy==1.17.1
+requests==2.34.2
+pillow==13.0.0
+insightface==2.1

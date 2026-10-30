@@ -25,6 +25,13 @@ func SearchPage(c *gin.Context) {
 	var preselectCase string
 	if preselectFace != "" {
 		db.Pool.QueryRow(`SELECT i.case_id FROM faces f JOIN images i ON i.id=f.image_id WHERE f.id=$1`, preselectFace).Scan(&preselectCase)
+	} else if cid := c.Query("case_id"); cid != "" {
+		for _, cs := range cases { // only accept a case the user can actually access
+			if cs.ID == cid {
+				preselectCase = cid
+				break
+			}
+		}
 	}
 	renderPage(c, 200, "search", gin.H{
 		"Cases":         cases,

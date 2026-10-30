@@ -16,6 +16,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -158,10 +159,26 @@ func itNewUser(t *testing.T, display string) (*http.Client, string) {
 	return itLogin(t, u, "password123"), u
 }
 
+// itCSRF fetches an authenticated page and extracts the CSRF token from <meta name="csrf">.
+func itCSRF(t *testing.T, c *http.Client) string {
+	t.Helper()
+	resp, err := c.Get(itBase + "/")
+	if err != nil {
+		t.Fatalf("csrf fetch: %v", err)
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(resp.Body)
+	m := regexp.MustCompile(`<meta name="csrf" content="([0-9a-f]+)">`).FindSubmatch(b)
+	if m == nil {
+		t.Fatalf("csrf meta not found (status=%d)", resp.StatusCode)
+	}
+	return string(m[1])
+}
+
 // itCreateCase posts to the web endpoint and returns the new case id from the redirect.
 func itCreateCase(t *testing.T, c *http.Client, title string) string {
 	t.Helper()
-	form := url.Values{"title": {title}, "description": {"it"}}
+	form := url.Values{"title": {title}, "description": {"it"}, "csrf": {itCSRF(t, c)}}
 	resp, err := c.PostForm(itBase+"/cases", form)
 	if err != nil {
 		t.Fatalf("create case: %v", err)
@@ -565,7 +582,7 @@ func TestShareCaseWithUser(t *testing.T) {
 	cFriend, friend := itNewUser(t, "IT Friend")
 
 	// owner shares the case with friend via web endpoint
-	form := url.Values{"username": {friend}}
+	form := url.Values{"username": {friend}, "csrf": {itCSRF(t, cOwner)}}
 	resp, err := cOwner.PostForm(itBase+"/case/"+caseID+"/share", form)
 	if err != nil {
 		t.Fatal(err)
@@ -650,7 +667,7 @@ func TestAdminFeatures(t *testing.T) {
 
 	// admin adds a user via the web form
 	newU := itUniqueUser(t)
-	form := url.Values{"username": {newU}, "password": {"userpass123"}, "role": {"user"}}
+	form := url.Values{"username": {newU}, "password": {"userpass123"}, "role": {"user"}, "csrf": {itCSRF(t, cAdmin)}}
 	r2, _ := cAdmin.PostForm(itBase+"/admin/users", form)
 	io.Copy(io.Discard, r2.Body)
 	r2.Body.Close()

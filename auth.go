@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -163,9 +164,21 @@ func (r *rateLimiter) Allow(key string) bool {
 	return true
 }
 
+// ginMiddleware adapts the limiter to a route group (keyed by client IP).
+func (r *rateLimiter) ginMiddleware() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !r.Allow("api|" + c.ClientIP()) {
+			c.AbortWithStatus(http.StatusTooManyRequests)
+			return
+		}
+		c.Next()
+	}
+}
+
 var (
 	loginLimiter    = newRateLimiter(5, 10*time.Minute) // per ip+username
 	registerLimiter = newRateLimiter(3, time.Hour)      // per IP
+	apiLimiter      = newRateLimiter(60, time.Minute)   // per IP, REST API v1
 )
 
 // ---------- user model & middleware ----------
@@ -237,7 +250,11 @@ func renderPage(c *gin.Context, code int, name string, data gin.H) {
 	lang := i18n.resolveLang(c)
 	data["L"] = I18n{lang: lang}
 	data["User"] = u
-	data["CSRF"] = "" // CSRF enforcement removed for now; re-added in the security hardening step
+	if sessVal, ok := c.Get("session"); ok {
+		data["CSRF"] = currentCSRFToken(c, sessVal.(*Session))
+	} else {
+		data["CSRF"] = "" // public pages (login/register): no session yet, CSRF not applicable
+	}
 	data["Lang"] = lang
 	data["Year"] = time.Now().Year()
 	data["Langs"] = i18n.LangOptions()
@@ -246,10 +263,48 @@ func renderPage(c *gin.Context, code int, name string, data gin.H) {
 	c.HTML(code, name, data)
 }
 
-// NOTE: CSRF protection (token derivation, middleware, 24h expiry) was removed
-// per project decision — security hardening is a dedicated final step. The
-// sessions.csrf_token_hash column stays populated with unique random values so
-// the schema remains valid when protection is re-enabled.
+// currentCSRFToken returns the session's live CSRF token (the random value in
+// sessions.csrf_token_hash). When its 24h window has elapsed the token is
+// rotated, so tokens presented after expiry no longer match and are rejected.
+func currentCSRFToken(c *gin.Context, sess *Session) string {
+	if time.Now().After(sess.CSRFExpiresAt) {
+		fresh := randomHex(32)
+		db.Pool.Exec(`UPDATE sessions SET csrf_token_hash=$2, csrf_expires_at=$3 WHERE id=$1`,
+			sess.ID, fresh, time.Now().Add(time.Duration(cfg.CSRFHours)*time.Hour))
+		sess.CSRFHash = fresh
+		c.Set("session", sess)
+	}
+	return sess.CSRFHash
+}
+
+// requireCSRF enforces CSRF protection on authenticated state-changing routes.
+// The token is accepted from the X-CSRF-Token header (fetch/XHR, see app.js) or
+// the "csrf" form field (native forms). Comparison is constant-time.
+func requireCSRF() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		switch c.Request.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions:
+			c.Next()
+			return
+		}
+		sessVal, ok := c.Get("session")
+		if !ok {
+			c.AbortWithStatus(http.StatusForbidden)
+			return
+		}
+		want := currentCSRFToken(c, sessVal.(*Session))
+		got := c.GetHeader("X-CSRF-Token")
+		if got == "" {
+			got = c.PostForm("csrf")
+		}
+		if !constantTimeEq(got, want) {
+			log.Printf("csrf mismatch: user_id=%d ip=%s path=%s", sessVal.(*Session).UserID, c.ClientIP(), c.Request.URL.Path)
+			c.AbortWithStatus(http.StatusForbidden)
+			return
+		}
+		c.Next()
+	}
+}
 
 func constantTimeEq(a, b string) bool {
 	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1

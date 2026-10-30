@@ -1,0 +1,41 @@
+# FaceSearch inference service — GPU, CUDA 12.x variant (covers sm_50..sm_90:
+# Maxwell through Hopper). Built with onnxruntime-gpu 1.26.0, which is compiled
+# against CUDA 12.8 + cuDNN 9.x and therefore needs a host driver new enough
+# for CUDA >= 12.8 (driver >= 570.xx). Blackwell GPUs need the cuda-13 variant.
+# Build from the repo root:  docker build -f python_service/Dockerfile.cuda12 .
+FROM nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    FS_MODELS_DIR=/app/models/buffalo_l \
+    FS_MAX_INFER=4
+
+# python3 (3.12 on ubuntu 24.04) + venv; libGL/libglib for opencv-python,
+# zlib1g required by cuDNN 9 on Linux
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-venv python3-pip libgl1 libglib2.0-0 zlib1g \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/venv
+
+ENV PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /app
+
+COPY python_service/requirements-cuda12.txt ./python_service/requirements-cuda12.txt
+# insightface declares the CPU `onnxruntime` package as a dependency, so pip
+# would install BOTH distributions into site-packages/onnxruntime. Install
+# everything first, then remove both and reinstall only the GPU build cleanly.
+RUN pip install -r python_service/requirements-cuda12.txt \
+    && pip uninstall -y onnxruntime-gpu onnxruntime \
+    && pip install --no-deps "onnxruntime-gpu==1.26.0"
+
+COPY python_service/ ./python_service/
+# buffalo_l models (SCRFD det_10g + ArcFace w600k_r50) baked in so the image is self-contained
+COPY models/buffalo_l/ ./models/buffalo_l/
+
+EXPOSE 8001
+HEALTHCHECK --interval=10s --timeout=3s --start-period=90s --retries=6 \
+    CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)" || exit 1
+
+CMD ["uvicorn", "main:app", "--app-dir", "python_service", "--host", "0.0.0.0", "--port", "8001"]

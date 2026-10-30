@@ -28,8 +28,17 @@
   <div class="progress-track"><div id="progress-bar" class="progress-bar" style="width:{{pct .Case.ProcessedCount .Case.ImageCount}}%"></div></div>
 </div>
 
+<!-- post-upload CTA: shown once processing finished and faces exist -->
+{{if and .Case.FaceCount (ne .Case.Status "processing")}}
+<div class="card-filled card-pad mb-6 flex items-center justify-between gap-4">
+  <span class="font-medium">{{.L.T "search_cta_title"}}</span>
+  <a href="/search?case_id={{.Case.ID}}" class="btn btn-filled shrink-0">{{.L.T "go_search_btn"}} →</a>
+</div>
+{{end}}
+
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
   <form method="post" action="/case/{{.Case.ID}}/upload" enctype="multipart/form-data" class="card-elevated card-pad lg:col-span-2">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
     <h2 class="card-title">{{.L.T "upload_images"}}</h2>
     <p class="muted text-sm mb-3">{{.L.T "upload_hint"}}</p>
     <div class="flex items-center gap-3 flex-wrap">

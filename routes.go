@@ -43,9 +43,25 @@ func DocsPage(c *gin.Context) { renderPage(c, 200, "docs", gin.H{}) }
 
 func HowItWorksPage(c *gin.Context) { renderPage(c, 200, "how_it_works", gin.H{}) }
 
+// securityHeaders sets baseline defensive response headers. The CSP allows
+// 'unsafe-inline' for scripts and styles because the layout uses a pre-paint
+// theme script and inline style attributes; tighten once those move to files.
+func securityHeaders() gin.HandlerFunc {
+	csp := "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	return func(c *gin.Context) {
+		h := c.Writer.Header()
+		h.Set("Content-Security-Policy", csp)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		c.Next()
+	}
+}
+
 func newRouter() *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
+	r.Use(securityHeaders())
 	r.SetHTMLTemplate(tmpl)
 	r.Static("/static", cfg.StaticDir)
 
@@ -57,8 +73,8 @@ func newRouter() *gin.Engine {
 	r.POST("/register", RegisterHandler)
 	r.GET("/lang", SetLangHandler(i18n))
 
-	// authenticated web UI (CSRF enforcement deferred to the security step)
-	auth := r.Group("", requireAuth())
+	// authenticated web UI (CSRF enforced on all state-changing routes)
+	auth := r.Group("", requireAuth(), requireCSRF())
 	{
 		auth.GET("/", DashboardPage)
 		auth.POST("/logout", LogoutHandler)
@@ -93,7 +109,7 @@ func newRouter() *gin.Engine {
 		auth.GET("/how-it-works", HowItWorksPage)
 	}
 
-	admin := r.Group("/admin", requireAuth(), requireAdmin())
+	admin := r.Group("/admin", requireAuth(), requireAdmin(), requireCSRF())
 	{
 		admin.GET("", AdminPage)
 		admin.POST("/users", AdminAddUserHandler)
@@ -101,8 +117,8 @@ func newRouter() *gin.Engine {
 		admin.POST("/users/role", AdminSetRoleHandler)
 	}
 
-	// REST API v1 — Bearer token auth, no CSRF (stateless clients)
-	api := r.Group("/api/v1", apiAuth())
+	// REST API v1 — Bearer token auth, no CSRF (stateless clients), rate-limited
+	api := r.Group("/api/v1", apiAuth(), apiLimiter.ginMiddleware())
 	{
 		api.GET("/me", APIMe)
 		api.GET("/cases", APICasesList)
