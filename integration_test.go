@@ -995,6 +995,39 @@ func TestSearchPageShowsQueryPreviews(t *testing.T) {
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
 
+func TestCaseUnlockButton(t *testing.T) {
+	c, u := itNewUser(t, "IT Unlock")
+	caseID := itCreateCase(t, c, "IT unlock "+u)
+	tok := itAPIToken(t, itUserID(t, u))
+
+	// locked: fresh case has no faces yet
+	page, _ := c.Get(itBase + "/case/" + caseID)
+	b, _ := io.ReadAll(page.Body)
+	page.Body.Close()
+	if !strings.Contains(string(b), `data-search-gate="locked"`) {
+		t.Fatalf("fresh case should show locked search gate")
+	}
+
+	multi, _ := os.ReadFile("test_images/faces_test.webp") // 5 faces
+	zb := itBuildZip(t, map[string][]byte{"faces_test.webp": multi})
+	if sc := itUploadZip(t, tok, caseID, zb); sc != http.StatusAccepted {
+		t.Fatalf("upload %d", sc)
+	}
+	itWaitReady(t, caseID, 90*time.Second)
+
+	page2, _ := c.Get(itBase + "/case/" + caseID)
+	b2, _ := io.ReadAll(page2.Body)
+	page2.Body.Close()
+	s2 := string(b2)
+	if !strings.Contains(s2, `data-search-gate="unlocked"`) || !strings.Contains(s2, `/search?case_id=`+caseID) {
+		t.Fatalf("ready case with faces should show unlocked gate linking to /search (body head: %.500s)", s2)
+	}
+
+	db.Pool.Exec(`DELETE FROM cases WHERE id=$1`, caseID)
+	os.RemoveAll(cfg.DataDir + "/uploads/" + caseID)
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}
+
 func TestMyStats(t *testing.T) {
 	c, u := itNewUser(t, "IT Stats")
 	caseID := itCreateCase(t, c, "IT stats "+u)

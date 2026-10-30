@@ -31,13 +31,17 @@
   {{if .Case.FailedCount}}<div class="text-xs mt-2" style="color:rgb(var(--c-error))">{{.L.TArgs "progress_failed_count" "n" (printf "%d" .Case.FailedCount)}}</div>{{end}}
 </div>
 
-<!-- post-upload CTA: shown once processing finished and faces exist -->
-{{if and .Case.FaceCount (ne .Case.Status "processing")}}
-<div class="card-filled card-pad mb-6 flex items-center justify-between gap-4">
+<!-- search gate: locked until processing finished AND faces exist; app.js reloads on ready so it unlocks live -->
+<div class="card-filled card-pad mb-6 flex items-center justify-between gap-4" data-search-gate="{{if and .Case.FaceCount (ne .Case.Status "processing")}}unlocked{{else}}locked{{end}}">
   <span class="font-medium">{{.L.T "search_cta_title"}}</span>
-  <a href="/search?case_id={{.Case.ID}}" class="btn btn-filled shrink-0">{{.L.T "go_search_btn"}} →</a>
+  {{if and .Case.FaceCount (ne .Case.Status "processing")}}
+  <a href="/search?case_id={{.Case.ID}}" class="btn btn-filled shrink-0">🔓 {{.L.T "search_unlock_btn"}} →</a>
+  {{else if eq .Case.Status "processing"}}
+  <span class="btn btn-outlined shrink-0" style="opacity:.45;pointer-events:none" aria-disabled="true">🔒 {{.L.T "status_processing"}}</span>
+  {{else}}
+  <span class="btn btn-outlined shrink-0" style="opacity:.45;pointer-events:none" aria-disabled="true">🔒 {{.L.T "search_locked_nofaces"}}</span>
+  {{end}}
 </div>
-{{end}}
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
   <form method="post" action="/case/{{.Case.ID}}/upload" enctype="multipart/form-data" class="card-elevated card-pad lg:col-span-2">
