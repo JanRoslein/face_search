@@ -31,6 +31,8 @@
   {{if .Case.FailedCount}}<div class="text-xs mt-2" style="color:rgb(var(--c-error))">{{.L.TArgs "progress_failed_count" "n" (printf "%d" .Case.FailedCount)}}</div>{{end}}
 </div>
 
+{{if and .Case.FailedCount (ne .Case.Status "processing")}}<div class="banner-error mb-4">{{.L.TArgs "progress_failed_count" "n" (printf "%d" .Case.FailedCount)}}</div>{{end}}
+
 <!-- search gate: locked until processing finished AND faces exist; app.js reloads on ready so it unlocks live -->
 <div class="card-filled card-pad mb-6 flex items-center justify-between gap-4" data-search-gate="{{if and .Case.FaceCount (ne .Case.Status "processing")}}unlocked{{else}}locked{{end}}">
   <span class="font-medium">{{.L.T "search_cta_title"}}</span>
@@ -90,7 +92,7 @@
     </div>
     <figcaption class="p-3 flex items-center justify-between gap-2 text-sm">
       <span class="muted truncate" title="{{$im.Filename}}">{{$im.Filename}}</span>
-      <a href="{{$im.URL}}" download="{{$im.Filename}}" class="btn btn-outlined btn-sm shrink-0">{{.L.T "open"}}</a>
+      <a href="{{$im.URL}}" download="{{$im.Filename}}" class="btn btn-outlined btn-sm shrink-0">{{$.L.T "open"}}</a>
     </figcaption>
     {{if not $im.Faces}}<div class="px-3 pb-3 muted text-xs">{{$.L.T "no_faces_found"}}</div>{{end}}
     {{if eq $im.Status "failed"}}<div class="px-3 pb-3 text-xs" style="color:rgb(var(--c-error))" title="{{$im.FailReason}}">⚠ {{$.L.T "img_failed"}} — {{$im.FailReason}}</div>

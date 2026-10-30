@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -153,8 +154,8 @@ type FaceRow struct {
 type ImageRow struct {
 	ID         string
 	Filename   string
-	Width      sql.NullInt32
-	Height     sql.NullInt32
+	Width      int
+	Height     int
 	SizeBytes  int64
 	FaceCount  int
 	Status     string
@@ -203,7 +204,7 @@ func CaseDetailPage(c *gin.Context) {
 	cr.IsOwner = cr.OwnerID == u.ID
 
 	var images []ImageRow
-	rows, err := db.Pool.Query(`SELECT id, filename, width, height, size_bytes, face_count, status, fail_reason FROM images WHERE case_id=$1 ORDER BY created_at`, caseID)
+	rows, err := db.Pool.Query(`SELECT id, filename, COALESCE(width,0), COALESCE(height,0), size_bytes, face_count, status, fail_reason FROM images WHERE case_id=$1 ORDER BY created_at`, caseID)
 	if err != nil {
 		c.Error(err)
 		c.Status(500)
@@ -211,7 +212,10 @@ func CaseDetailPage(c *gin.Context) {
 	}
 	for rows.Next() {
 		var im ImageRow
-		rows.Scan(&im.ID, &im.Filename, &im.Width, &im.Height, &im.SizeBytes, &im.FaceCount, &im.Status, &im.FailReason)
+		if err := rows.Scan(&im.ID, &im.Filename, &im.Width, &im.Height, &im.SizeBytes, &im.FaceCount, &im.Status, &im.FailReason); err != nil {
+			log.Printf("case %s: scan image row: %v", caseID, err)
+			continue
+		}
 		im.URL = "/img/" + im.ID
 		images = append(images, im)
 	}
