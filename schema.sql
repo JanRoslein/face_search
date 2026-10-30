@@ -130,3 +130,9 @@ CREATE TABLE IF NOT EXISTS audit_log (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_audit_time ON audit_log(created_at DESC);
+
+-- migration (idempotent, re-applied at every startup): per-image processing status
+ALTER TABLE images ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'pending';
+ALTER TABLE images ADD COLUMN IF NOT EXISTS fail_reason TEXT;
+-- backfill: rows processed before this column existed have width set by the pipeline
+UPDATE images SET status='done' WHERE width IS NOT NULL AND status='pending';
