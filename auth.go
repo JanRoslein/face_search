@@ -58,6 +58,16 @@ func VerifyPassword(encoded, password string) bool {
 	return subtle.ConstantTimeCompare(got, want) == 1
 }
 
+// dummyHash is a precomputed argon2id hash used to equalize login timing for
+// unknown usernames (prevents username enumeration via response-time deltas).
+var dummyHash = func() string {
+	h, err := hashPassword("timing-equalizer-dummy-value")
+	if err != nil {
+		panic(err) // crypto/rand failure at init is fatal anyway
+	}
+	return h
+}()
+
 // ---------- sessions ----------
 
 type Session struct {
@@ -340,7 +350,13 @@ func LoginHandler(c *gin.Context) {
 	var hash string
 	err := db.Pool.QueryRow(`SELECT id, username, display_name, role, created_at, password_hash FROM users WHERE username=$1`, username).
 		Scan(&u.ID, &u.Username, &u.DisplayName, &u.Role, &u.CreatedAt, &hash)
-	if err != nil || !VerifyPassword(hash, password) {
+	if err != nil {
+		VerifyPassword(dummyHash, password) // burn equivalent time; result discarded
+		db.Audit(sql.NullInt64{}, "login_failed", username, c.ClientIP())
+		renderPage(c, 200, "login", gin.H{"Err": "bad_credentials"})
+		return
+	}
+	if !VerifyPassword(hash, password) {
 		db.Audit(sql.NullInt64{}, "login_failed", username, c.ClientIP())
 		renderPage(c, 200, "login", gin.H{"Err": "bad_credentials"})
 		return
