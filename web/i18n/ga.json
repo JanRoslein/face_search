@@ -107,6 +107,7 @@
   "audit_target": "Sprioc",
   "msg_user_ok": "Críochnaithe.",
   "err_self_delete": "Ní féidir leat do chuntas féin a scriosadh anseo.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Mo phróifíl",
   "change_password_title": "Athraigh an pasfhocal",
   "current_pw": "An pasfhocal reatha",

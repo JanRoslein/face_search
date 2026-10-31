@@ -107,6 +107,7 @@
   "audit_target": "Sihtmärk",
   "msg_user_ok": "Valmis.",
   "err_self_delete": "Siin ei saa oma kontot kustutada.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Minu profiil",
   "change_password_title": "Muuda parooli",
   "current_pw": "Praegune parool",

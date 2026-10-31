@@ -1134,3 +1134,56 @@ func TestPasswordChangeInvalidatesSessions(t *testing.T) {
 	}
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
+
+func TestLastAdminProtected(t *testing.T) {
+	// one and only admin, created directly in the DB (same pattern as TestAdminFeatures)
+	admin := itUniqueUser(t)
+	hash, _ := hashPassword("adminpass123")
+	db.Pool.Exec(`INSERT INTO users (username,password_hash,display_name,role) VALUES ($1,$2,'IT Admin','admin')`, admin, hash)
+	defer db.Pool.Exec(`DELETE FROM users WHERE username=$1`, admin)
+	cA := itLogin(t, admin, "adminpass123")
+
+	// demoting the last admin must be refused
+	form := url.Values{"user_id": {fmt.Sprint(itUserID(t, admin))}, "role": {"user"}, "csrf": {itCSRF(t, cA)}}
+	resp, err := cA.PostForm(itBase+"/admin/users/role", form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	loc := resp.Header.Get("Location")
+	if loc == "" || !strings.Contains(loc, "err=last_admin") {
+		t.Fatalf("demoting the last admin was not refused (location %q)", loc)
+	}
+
+	// with a second admin present, demotion succeeds
+	other := itUniqueUser(t)
+	defer db.Pool.Exec(`DELETE FROM users WHERE username=$1`, other)
+	form2 := url.Values{"username": {other}, "password": {"otherpass123"}, "display_name": {"Second"}, "role": {"admin"}, "csrf": {itCSRF(t, cA)}}
+	resp2, err := cA.PostForm(itBase+"/admin/users", form2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, resp2.Body)
+	resp2.Body.Close()
+	if !strings.Contains(resp2.Header.Get("Location"), "msg=user_ok") {
+		t.Fatalf("adding second admin failed (location %q)", resp2.Header.Get("Location"))
+	}
+
+	form3 := url.Values{"user_id": {fmt.Sprint(itUserID(t, admin))}, "role": {"user"}, "csrf": {itCSRF(t, cA)}}
+	resp3, err := cA.PostForm(itBase+"/admin/users/role", form3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, resp3.Body)
+	resp3.Body.Close()
+	loc3 := resp3.Header.Get("Location")
+	if strings.Contains(loc3, "err=") {
+		t.Fatalf("demotion with two admins should succeed (location %q)", loc3)
+	}
+	var role string
+	db.Pool.QueryRow(`SELECT role FROM users WHERE username=$1`, admin).Scan(&role)
+	if role != "user" {
+		t.Fatalf("role = %q, want user", role)
+	}
+}

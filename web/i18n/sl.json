@@ -107,6 +107,7 @@
   "audit_target": "Cilj",
   "msg_user_ok": "Končano.",
   "err_self_delete": "Tukaj ne morete izbrisati svojega računa.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Moj profil",
   "change_password_title": "Spremeni geslo",
   "current_pw": "Trenutno geslo",

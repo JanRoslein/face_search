@@ -107,6 +107,7 @@
   "audit_target": "Объект",
   "msg_user_ok": "Готово.",
   "err_self_delete": "Вы не можете удалить здесь собственный аккаунт.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Мой профиль",
   "change_password_title": "Сменить пароль",
   "current_pw": "Текущий пароль",

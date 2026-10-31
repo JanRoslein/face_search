@@ -107,6 +107,7 @@
   "audit_target": "Στόχος",
   "msg_user_ok": "Ολοκληρώθηκε.",
   "err_self_delete": "Δεν μπορείτε να διαγράψετε τον δικό σας λογαριασμό εδώ.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Το προφίλ μου",
   "change_password_title": "Αλλαγή κωδικού πρόσβασης",
   "current_pw": "Τρέχων κωδικός πρόσβασης",

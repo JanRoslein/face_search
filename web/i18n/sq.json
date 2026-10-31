@@ -107,6 +107,7 @@
   "audit_target": "Synimi",
   "msg_user_ok": "U krye.",
   "err_self_delete": "Nuk mund ta fshini llogarinë tuaj këtu.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Profili im",
   "change_password_title": "Ndrysho fjalëkalimin",
   "current_pw": "Fjalëkalimi aktual",

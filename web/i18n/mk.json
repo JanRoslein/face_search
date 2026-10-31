@@ -107,6 +107,7 @@
   "audit_target": "Цел",
   "msg_user_ok": "Готово.",
   "err_self_delete": "Тука не можете да го избришете сопствениот налог.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Мој профил",
   "change_password_title": "Промени лозинка",
   "current_pw": "Тековна лозинка",

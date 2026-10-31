@@ -107,6 +107,7 @@
   "audit_target": "Цел",
   "msg_user_ok": "Готово.",
   "err_self_delete": "Тук не можете да изтриете собствения си акаунт.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Моят профил",
   "change_password_title": "Смяна на паролата",
   "current_pw": "Текуща парола",

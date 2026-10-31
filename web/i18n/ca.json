@@ -107,6 +107,7 @@
   "audit_target": "Objectiu",
   "msg_user_ok": "Fet.",
   "err_self_delete": "No podeu eliminar el vostre compte aquí.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "El meu perfil",
   "change_password_title": "Canvia la contrasenya",
   "current_pw": "Contrasenya actual",

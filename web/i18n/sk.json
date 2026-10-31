@@ -107,6 +107,7 @@
   "audit_target": "Cieľ",
   "msg_user_ok": "Hotovo.",
   "err_self_delete": "Tu si nemôžete vymazať vlastný účet.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Môj profil",
   "change_password_title": "Zmeniť heslo",
   "current_pw": "Aktuálne heslo",

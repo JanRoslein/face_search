@@ -107,6 +107,7 @@
   "audit_target": "Cible",
   "msg_user_ok": "Terminé.",
   "err_self_delete": "Vous ne pouvez pas supprimer votre propre compte ici.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Mon profil",
   "change_password_title": "Changer le mot de passe",
   "current_pw": "Mot de passe actuel",

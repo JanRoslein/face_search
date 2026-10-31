@@ -107,6 +107,7 @@
   "audit_target": "Hedef",
   "msg_user_ok": "Tamamlandı.",
   "err_self_delete": "Burada kendi hesabınızı silemezsiniz.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Profilim",
   "change_password_title": "Şifre değiştir",
   "current_pw": "Mevcut şifre",

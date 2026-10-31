@@ -107,6 +107,7 @@
   "audit_target": "Cíl",
   "msg_user_ok": "Hotovo.",
   "err_self_delete": "Zde si nemůžete smazat vlastní účet.",
+  "err_last_admin": "Nelze odebrat posledního administrátora.",
   "profile_title": "Můj profil",
   "change_password_title": "Změnit heslo",
   "current_pw": "Aktuální heslo",

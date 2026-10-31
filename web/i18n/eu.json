@@ -107,6 +107,7 @@
   "audit_target": "Helburua",
   "msg_user_ok": "Eginda.",
   "err_self_delete": "Ezin duzu zure kontua hemen ezabatu.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Nire profila",
   "change_password_title": "Aldatu pasahitza",
   "current_pw": "Uneko pasahitza",

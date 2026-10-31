@@ -107,6 +107,7 @@
   "audit_target": "Cél",
   "msg_user_ok": "Kész.",
   "err_self_delete": "Itt nem törölheti saját fiókját.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Saját profilom",
   "change_password_title": "Jelszó módosítása",
   "current_pw": "Jelenlegi jelszó",

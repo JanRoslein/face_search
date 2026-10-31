@@ -107,6 +107,7 @@
   "audit_target": "Alvo",
   "msg_user_ok": "Concluído.",
   "err_self_delete": "Você não pode excluir sua própria conta aqui.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Meu perfil",
   "change_password_title": "Alterar senha",
   "current_pw": "Senha atual",

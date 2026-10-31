@@ -107,6 +107,7 @@
   "audit_target": "Mål",
   "msg_user_ok": "Klart.",
   "err_self_delete": "Du kan inte ta bort ditt eget konto här.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Min profil",
   "change_password_title": "Byt lösenord",
   "current_pw": "Nuvarande lösenord",

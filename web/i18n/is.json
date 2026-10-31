@@ -107,6 +107,7 @@
   "audit_target": "Markmið",
   "msg_user_ok": "Lokið.",
   "err_self_delete": "Þú getur ekki eyrt eigin reikning hér.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Prófíl minn",
   "change_password_title": "Breyta lykilorði",
   "current_pw": "Núverandi lykilorð",

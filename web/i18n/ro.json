@@ -107,6 +107,7 @@
   "audit_target": "Țintă",
   "msg_user_ok": "Finalizat.",
   "err_self_delete": "Nu vă puteți șterge propriul cont aici.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Profilul meu",
   "change_password_title": "Schimbați parola",
   "current_pw": "Parola curentă",

@@ -107,6 +107,7 @@
   "audit_target": "Kohde",
   "msg_user_ok": "Valmis.",
   "err_self_delete": "Et voi poistaa omaa tiliäsi täältä.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Oma profiilini",
   "change_password_title": "Vaihda salasana",
   "current_pw": "Nykyinen salasana",

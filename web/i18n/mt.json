@@ -107,6 +107,7 @@
   "audit_target": "Mira",
   "msg_user_ok": "Magħmul.",
   "err_self_delete": "Ma tistax tneħħi l-kont tiegħek hawn.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Profil tiegħi",
   "change_password_title": "Bidil il-password",
   "current_pw": "Password attwali",

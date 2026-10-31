@@ -107,6 +107,7 @@
   "audit_target": "Mērķis",
   "msg_user_ok": "Gatavs.",
   "err_self_delete": "Šeit nevarat dzēst savu kontu.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Manis profils",
   "change_password_title": "Mainīt paroli",
   "current_pw": "Pašreizējā parole",

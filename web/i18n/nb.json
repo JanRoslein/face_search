@@ -107,6 +107,7 @@
   "audit_target": "Mål",
   "msg_user_ok": "Utført.",
   "err_self_delete": "Du kan ikke slette din egen konto her.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Min profil",
   "change_password_title": "Endre passord",
   "current_pw": "Nåværende passord",

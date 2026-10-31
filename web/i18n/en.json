@@ -122,6 +122,7 @@
   "audit_target": "Target",
   "msg_user_ok": "Done.",
   "err_self_delete": "You cannot delete your own account here.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "My profile",
   "change_password_title": "Change password",
   "current_pw": "Current password",

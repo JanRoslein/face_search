@@ -107,6 +107,7 @@
   "audit_target": "Cel",
   "msg_user_ok": "Wykonano.",
   "err_self_delete": "Nie możesz tu usunąć własnego konta.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Mój profil",
   "change_password_title": "Zmień hasło",
   "current_pw": "Obecne hasło",

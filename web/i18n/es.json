@@ -107,6 +107,7 @@
   "audit_target": "Objetivo",
   "msg_user_ok": "Hecho.",
   "err_self_delete": "No puede eliminar su propia cuenta aquí.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Mi perfil",
   "change_password_title": "Cambiar contraseña",
   "current_pw": "Contraseña actual",

@@ -107,6 +107,7 @@
   "audit_target": "Doel",
   "msg_user_ok": "Klaar.",
   "err_self_delete": "U kunt hier uw eigen account niet verwijderen.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Mijn profiel",
   "change_password_title": "Wachtwoord wijzigen",
   "current_pw": "Huidig wachtwoord",

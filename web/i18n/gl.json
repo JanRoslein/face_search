@@ -107,6 +107,7 @@
   "audit_target": "Obxectivo",
   "msg_user_ok": "Feito.",
   "err_self_delete": "Non pode eliminar o seu propio conto aquí.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "O meu perfil",
   "change_password_title": "Cambiar a contrasina",
   "current_pw": "Contrasina actual",

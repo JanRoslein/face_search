@@ -107,6 +107,7 @@
   "audit_target": "Tikslas",
   "msg_user_ok": "Atlikta.",
   "err_self_delete": "Čia negalite ištrinti savo paskyros.",
+  "err_last_admin": "Cannot remove the last administrator.",
   "profile_title": "Mano profilis",
   "change_password_title": "Keisti slaptažodį",
   "current_pw": "Dabartinis slaptažodis",

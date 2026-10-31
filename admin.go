@@ -38,6 +38,12 @@ func adminStats() map[string]any {
 	return out
 }
 
+func countAdmins() int {
+	var n int
+	db.Pool.QueryRow(`SELECT count(*) FROM users WHERE role='admin'`).Scan(&n)
+	return n
+}
+
 func AdminPage(c *gin.Context) {
 	stats := adminStats()
 
@@ -129,6 +135,12 @@ func AdminDeleteUserHandler(c *gin.Context) {
 	}
 	var uname string
 	db.Pool.QueryRow(`SELECT username FROM users WHERE id=$1`, targetID).Scan(&uname)
+	var targetRole string
+	db.Pool.QueryRow(`SELECT role FROM users WHERE id=$1`, targetID).Scan(&targetRole)
+	if targetRole == "admin" && countAdmins() <= 1 {
+		c.Redirect(http.StatusFound, "/admin?err=last_admin")
+		return
+	}
 	res, err := db.Pool.Exec(`DELETE FROM users WHERE id=$1`, targetID)
 	if err == nil {
 		n, _ := res.RowsAffected()
@@ -149,6 +161,12 @@ func AdminSetRoleHandler(c *gin.Context) {
 	role := c.DefaultPostForm("role", "user")
 	if role != "admin" && role != "user" {
 		role = "user"
+	}
+	var targetRole string
+	db.Pool.QueryRow(`SELECT role FROM users WHERE id=$1`, targetID).Scan(&targetRole)
+	if targetRole == "admin" && role != "admin" && countAdmins() <= 1 {
+		c.Redirect(http.StatusFound, "/admin?err=last_admin")
+		return
 	}
 	db.Pool.Exec(`UPDATE users SET role=$1 WHERE id=$2`, role, targetID)
 	db.Audit(sql.NullInt64{Int64: admin.ID, Valid: true}, "user_role_changed", fmt.Sprintf("%d:%s", targetID, role), c.ClientIP())
