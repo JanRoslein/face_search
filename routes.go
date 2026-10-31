@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"html/template"
+	"net/http"
 	"path/filepath"
 
 	"github.com/gin-gonic/gin"
@@ -43,17 +44,25 @@ func DocsPage(c *gin.Context) { renderPage(c, 200, "docs", gin.H{}) }
 
 func HowItWorksPage(c *gin.Context) { renderPage(c, 200, "how_it_works", gin.H{}) }
 
-// securityHeaders sets baseline defensive response headers. The CSP allows
+// applySecurityHeaders sets baseline defensive response headers. The CSP allows
 // 'unsafe-inline' for scripts and styles because the layout uses a pre-paint
 // theme script and inline style attributes; tighten once those move to files.
-func securityHeaders() gin.HandlerFunc {
+func applySecurityHeaders(h http.Header) {
 	csp := "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	h.Set("Content-Security-Policy", csp)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Frame-Options", "DENY")
+	h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+	// HSTS only makes sense (and is safe to send) when cookies are Secure,
+	// i.e. the app sits behind TLS termination.
+	if cfg.SecureCookies {
+		h.Set("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+	}
+}
+
+func securityHeaders() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		h := c.Writer.Header()
-		h.Set("Content-Security-Policy", csp)
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("X-Frame-Options", "DENY")
-		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		applySecurityHeaders(c.Writer.Header())
 		c.Next()
 	}
 }
