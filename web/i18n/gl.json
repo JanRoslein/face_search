@@ -125,6 +125,7 @@
   "msg_bad_current": "A contrasina actual é incorrecta.",
   "msg_weak_password": "A nova contrasina debe ter como mínimo 8 caracteres e coincidir coa confirmación.",
   "msg_revoked": "O token revogouse.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Seleccione polo menos un caso para buscar.",
   "serr_query_face_not_found": "A cara de consulta seleccionada xa non existe.",
   "serr_probe_too_large": "A imaxe de referencia supera o límite de tamaño (15 MB).",

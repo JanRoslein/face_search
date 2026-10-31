@@ -125,6 +125,7 @@
   "msg_bad_current": "Tá an pasfhocal reatha mícheart.",
   "msg_weak_password": "Caithfidh go mbeadh 8 carachtar ar a laghad sa phasfhocal nua agus caithfidh sé a bheith comhsheasmhach leis an deimhniú.",
   "msg_revoked": "Cealaíodh an toicéin.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Roghnaigh cás amháin ar a laghad le cuardach.",
   "serr_query_face_not_found": "Níl aghaidh an chuardaigh roghnaithe ann níos mó.",
   "serr_probe_too_large": "Tá íomhá na tagartha thar theorainn na méide (15 MB).",

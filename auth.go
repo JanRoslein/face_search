@@ -330,7 +330,7 @@ func invalidateSession(c *gin.Context) {
 
 func LoginPage(c *gin.Context) {
 	errKey := c.Query("err")
-	data := gin.H{"Err": errKey, "FlashUser": c.Query("u")}
+	data := gin.H{"Err": errKey, "Msg": c.Query("msg"), "FlashUser": c.Query("u")}
 	renderPage(c, 200, "login", data)
 }
 
@@ -480,8 +480,13 @@ func ChangePasswordHandler(c *gin.Context) {
 		return
 	}
 	db.Pool.Exec(`UPDATE users SET password_hash=$1 WHERE id=$2`, newHash, u.ID)
+	// A password change invalidates every live session for this user, so a
+	// stolen cookie stops working immediately. The current session is included;
+	// the user signs in again with the new password.
+	db.Pool.Exec(`DELETE FROM sessions WHERE user_id=$1`, u.ID)
 	db.Audit(sql.NullInt64{Int64: u.ID, Valid: true}, "password_changed", "", c.ClientIP())
-	c.Redirect(http.StatusFound, "/profile?msg=password_ok")
+	setSessionCookie(c, "", -1)
+	c.Redirect(http.StatusFound, "/login?msg=password_changed")
 }
 
 func CreateTokenHandler(c *gin.Context) {

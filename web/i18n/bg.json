@@ -125,6 +125,7 @@
   "msg_bad_current": "Текущата парола е неправилна.",
   "msg_weak_password": "Новата парола трябва да бъде поне 8 символа и да съвпада с потвърждението.",
   "msg_revoked": "Токенът е отказан.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Изберете понеделно едно дело за търсене.",
   "serr_query_face_not_found": "Избраното лице на заявката вече не съществува.",
   "serr_probe_too_large": "Референтното изображение надвишава лимита на размер (15 MB).",

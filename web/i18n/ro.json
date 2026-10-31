@@ -125,6 +125,7 @@
   "msg_bad_current": "Parola curentă este incorectă.",
   "msg_weak_password": "Parola nouă trebuie să aibă cel puțin 8 caractere și să coincidă cu confirmarea.",
   "msg_revoked": "Token revocat.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Selectați cel puțin un dosar de căutat.",
   "serr_query_face_not_found": "Fața de interogare selectată nu mai există.",
   "serr_probe_too_large": "Imaginea de referință depășește limita de dimensiune (15 MB).",

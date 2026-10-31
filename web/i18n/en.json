@@ -140,6 +140,7 @@
   "msg_bad_current": "Current password is incorrect.",
   "msg_weak_password": "New password must be at least 8 characters and match the confirmation.",
   "msg_revoked": "Token revoked.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Select at least one case to search.",
   "serr_query_face_not_found": "The selected query face no longer exists.",
   "serr_probe_too_large": "Probe image exceeds the size limit (15 MB).",

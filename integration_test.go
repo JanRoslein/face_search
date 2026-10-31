@@ -1092,3 +1092,45 @@ func TestHowItWorksPage(t *testing.T) {
 	}
 	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
 }
+
+func TestPasswordChangeInvalidatesSessions(t *testing.T) {
+	cA, u := itNewUser(t, "IT PassChg") // session A (password: password123)
+	cB := itLogin(t, u, "password123")   // second live session B
+
+	// change the password using session A
+	form := url.Values{"current_password": {"password123"}, "new_password": {"newpass456"},
+		"confirm_password": {"newpass456"}, "csrf": {itCSRF(t, cA)}}
+	resp, err := cA.PostForm(itBase+"/profile/password", form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusFound {
+		t.Fatalf("password change status=%d (want 302)", resp.StatusCode)
+	}
+
+	// session B must be dead: GET / redirects to /login
+	r2, err := cB.Get(itBase + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, r2.Body)
+	r2.Body.Close()
+	if r2.StatusCode == 200 {
+		t.Fatalf("old session still valid after password change (status %d)", r2.StatusCode)
+	}
+
+	// new credentials work
+	cC := itLogin(t, u, "newpass456")
+	r3, err := cC.Get(itBase + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	io.Copy(io.Discard, r3.Body)
+	r3.Body.Close()
+	if r3.StatusCode != 200 {
+		t.Fatalf("login with new password failed: %d", r3.StatusCode)
+	}
+	db.Pool.Exec(`DELETE FROM users WHERE username=$1`, u)
+}

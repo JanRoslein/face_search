@@ -125,6 +125,7 @@
   "msg_bad_current": "Aktuálne heslo je nesprávne.",
   "msg_weak_password": "Nové heslo musí mať aspoň 8 znakov a zhodovať sa s potvrdením.",
   "msg_revoked": "Token odobraný.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Vyberte aspoň jednu vec na vyhľadávanie.",
   "serr_query_face_not_found": "Vybraná tvár dopytu už neexistuje.",
   "serr_probe_too_large": "Referenčný obrázok prekračuje limit veľkosti (15 MB).",

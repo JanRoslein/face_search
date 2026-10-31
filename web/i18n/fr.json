@@ -125,6 +125,7 @@
   "msg_bad_current": "Le mot de passe actuel est incorrect.",
   "msg_weak_password": "Le nouveau mot de passe doit contenir au moins 8 caractères et correspondre à la confirmation.",
   "msg_revoked": "Jeton révoqué.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Sélectionnez au moins une affaire à rechercher.",
   "serr_query_face_not_found": "Le visage de requête sélectionné n'existe plus.",
   "serr_probe_too_large": "L'image de référence dépasse la limite de taille (15 Mo).",

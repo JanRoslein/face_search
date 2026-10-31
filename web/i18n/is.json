@@ -125,6 +125,7 @@
   "msg_bad_current": "Núverandi lykilorð er rangt.",
   "msg_weak_password": "Nýja lykilorðið verður að vera að lágmarki 8 stafir og passa við staðfestinguna.",
   "msg_revoked": "Tókentið var afturkallað.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Veldu að minnsta kosti eitt mál til að leita í.",
   "serr_query_face_not_found": "Andlit fyrirspurnarinnar sem var valið er ekki lengur til staðar.",
   "serr_probe_too_large": "Viðmiðmyndin fer yfir stærðarmörk (15 MB).",

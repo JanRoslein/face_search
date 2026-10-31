@@ -125,6 +125,7 @@
   "msg_bad_current": "Uneko pasahitza okerra da.",
   "msg_weak_password": "Pasahitz berriak gutxienez 8 karaktere izan behar ditu eta berreskedararekin bat etorri.",
   "msg_revoked": "Tokena deuseztatu da.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Hautatu gutxienez kasu bat bilatzeko.",
   "serr_query_face_not_found": "Hautatutako kontsultaren aurpegia ez da existitzen.",
   "serr_probe_too_large": "Erreferentzia-irudiak tamainaren muga gainditzen du (15 MB).",

@@ -125,6 +125,7 @@
   "msg_bad_current": "Mevcut şifre hatalı.",
   "msg_weak_password": "Yeni şifre en az 8 karakter olmalı ve onayla eşleşmelidir.",
   "msg_revoked": "Jeton iptal edildi.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Aramak için en az bir vaka seçin.",
   "serr_query_face_not_found": "Seçilen sorgu yüzü artık mevcut değil.",
   "serr_probe_too_large": "Örnek görsel boyut sınırını aşıyor (15 MB).",

@@ -125,6 +125,7 @@
   "msg_bad_current": "Nykyinen salasana on väärin.",
   "msg_weak_password": "Uuden salasanan tulee olla vähintään 8 merkkiä ja vastata vahvistusta.",
   "msg_revoked": "Token kumottu.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Valitse vähintään yksi juttu haettavaksi.",
   "serr_query_face_not_found": "Valittua kyselyn kasvoja ei enää ole olemassa.",
   "serr_probe_too_large": "Viitekuvan koko ylittää rajan (15 MB).",

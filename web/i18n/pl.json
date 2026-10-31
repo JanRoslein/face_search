@@ -125,6 +125,7 @@
   "msg_bad_current": "Obecne hasło jest nieprawidłowe.",
   "msg_weak_password": "Nowe hasło musi mieć co najmniej 8 znaków i być zgodne z potwierdzeniem.",
   "msg_revoked": "Token unieważniony.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Wybierz co najmniej jedną sprawę do przeszukania.",
   "serr_query_face_not_found": "Wybrana twarz zapytania nie istnieje już.",
   "serr_probe_too_large": "Obraz wzorcowy przekracza limit rozmiaru (15 MB).",

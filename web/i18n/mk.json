@@ -125,6 +125,7 @@
   "msg_bad_current": "Тековната лозинка не е точна.",
   "msg_weak_password": "Новата лозинка мора да има најмалку 8 знаци и да се совпаѓа со потврдата.",
   "msg_revoked": "Токенот е оповикан.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Изберете бар еден случај за пребарување.",
   "serr_query_face_not_found": "Избраното лице на прашањето повеќе не постои.",
   "serr_probe_too_large": "Референтната слика ја надминува границата на големина (15 MB).",

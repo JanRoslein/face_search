@@ -125,6 +125,7 @@
   "msg_bad_current": "Pašreizējā parole ir nepareiza.",
   "msg_weak_password": "Jaunajai parolei ir jābūt vismaz 8 rakstzīmēm garai un tai ir jāsakrīt ar apstiprinājumu.",
   "msg_revoked": "Žetons atsaukts.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Izvēlieties vismaz vienu lietu meklēšanai.",
   "serr_query_face_not_found": "Izvēlētā vaicājuma seja vairs neeksistē.",
   "serr_probe_too_large": "Parauga attēls pārsniedz lieluma ierobežojumu (15 MB).",

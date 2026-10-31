@@ -125,6 +125,7 @@
   "msg_bad_current": "Det nuvarande lösenordet är felaktigt.",
   "msg_weak_password": "Det nya lösenordet måste vara minst 8 tecken och matcha bekräftelsen.",
   "msg_revoked": "Tokenen återkallad.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Välj minst ett ärende att söka i.",
   "serr_query_face_not_found": "Det valda sökansiktet finns inte längre.",
   "serr_probe_too_large": "Referensbilden överskrider storleksgränsen (15 MB).",

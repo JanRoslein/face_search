@@ -125,6 +125,7 @@
   "msg_bad_current": "Den nuværende adgangskode er forkert.",
   "msg_weak_password": "Den nye adgangskode skal være mindst 8 tegn og matche bekræftelsen.",
   "msg_revoked": "Tokenen er ophævet.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Vælg mindst én sag at søge i.",
   "serr_query_face_not_found": "Det valgte søgeansigt findes ikke længere.",
   "serr_probe_too_large": "Referencebilledet overstiger størrelsesgrænsen (15 MB).",

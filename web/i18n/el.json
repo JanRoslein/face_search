@@ -125,6 +125,7 @@
   "msg_bad_current": "Ο τρέχων κωδικός είναι λανθασμένος.",
   "msg_weak_password": "Ο νέος κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες και να ταιριάζει με την επιβεβαίωση.",
   "msg_revoked": "Το token ανακλήθηκε.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Επιλέξτε τουλάχιστον μία υπόθεση για αναζήτηση.",
   "serr_query_face_not_found": "Το επιλεγμένο πρόσωπο ερωτήματος δεν υπάρχει πλέον.",
   "serr_probe_too_large": "Η εικόνα αναφοράς υπερβαίνει το όριο μεγέθους (15 MB).",

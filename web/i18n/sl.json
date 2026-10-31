@@ -125,6 +125,7 @@
   "msg_bad_current": "Trenutno geslo ni pravilno.",
   "msg_weak_password": "Novo geslo mora imeti vsaj 8 znakov in se ujemati s potrditvijo.",
   "msg_revoked": "Žeton razveljavljen.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Izberite vsaj en primer za iskanje.",
   "serr_query_face_not_found": "Izbrani obrazec poizvedbe ne obstaja več.",
   "serr_probe_too_large": "Referenčna slika presega omejitev velikosti (15 MB).",

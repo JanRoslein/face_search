@@ -125,6 +125,7 @@
   "msg_bad_current": "Dabartinis slaptažodis neteisingas.",
   "msg_weak_password": "Naujas slaptažodis turi būti bent 8 simboliai ir sutapti su patvirtinimu.",
   "msg_revoked": "Žetonas atšauktas.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Pasirinkite bent vieną bylą paieškai.",
   "serr_query_face_not_found": "Pasirinktas užklausos veidas nebeegzistuoja.",
   "serr_probe_too_large": "Referencinis vaizdas viršija dydžio limitą (15 MB).",

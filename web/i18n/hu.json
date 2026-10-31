@@ -125,6 +125,7 @@
   "msg_bad_current": "A jelenlegi jelszó helytelen.",
   "msg_weak_password": "Az új jelszónak legalább 8 karakternek kell lennie, és egyeznie kell a megerősítéssel.",
   "msg_revoked": "Token visszavonva.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Válasszon legalább egy ügyet a kereséshez.",
   "serr_query_face_not_found": "A kiválasztott lekérdezési arc már nem létezik.",
   "serr_probe_too_large": "Az referencia kép meghaladja a méretkorlátot (15 MB).",

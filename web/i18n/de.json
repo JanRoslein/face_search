@@ -125,6 +125,7 @@
   "msg_bad_current": "Das aktuelle Passwort ist falsch.",
   "msg_weak_password": "Das neue Passwort muss mindestens 8 Zeichen haben und mit der Bestätigung übereinstimmen.",
   "msg_revoked": "Token widerrufen.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Wählen Sie mindestens einen Fall aus.",
   "serr_query_face_not_found": "Das gewählte Abfragegesicht existiert nicht mehr.",
   "serr_probe_too_large": "Das Probebild überschreitet die Größenbeschränkung (15 MB).",

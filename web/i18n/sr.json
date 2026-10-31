@@ -125,6 +125,7 @@
   "msg_bad_current": "Тренутна лозинка није тачна.",
   "msg_weak_password": "Нова лозинка мора имати најмање 8 карактера и подударати се с потврдом.",
   "msg_revoked": "Токен опозван.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Изаберите бар један случај за претрагу.",
   "serr_query_face_not_found": "Изабрано лице упита више не постоји.",
   "serr_probe_too_large": "Референтна слика превазилази ограничење величине (15 MB).",

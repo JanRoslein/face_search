@@ -125,6 +125,7 @@
   "msg_bad_current": "Trenutna lozinka nije ispravna.",
   "msg_weak_password": "Nova lozinka mora imati najmanje 8 znakova i podudarati se s potvrdom.",
   "msg_revoked": "Token opozvan.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Odaberite barem jedan slučaj za pretragu.",
   "serr_query_face_not_found": "Odabrano lice upita više ne postoji.",
   "serr_probe_too_large": "Referentna slika premašuje ograničenje veličine (15 MB).",

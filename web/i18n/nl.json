@@ -125,6 +125,7 @@
   "msg_bad_current": "Het huidige wachtwoord is onjuist.",
   "msg_weak_password": "Het nieuwe wachtwoord moet minimaal 8 tekens bevatten en overeenkomen met de bevestiging.",
   "msg_revoked": "Token ingetrokken.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Selecteer ten minste één zaak om te zoeken.",
   "serr_query_face_not_found": "Het geselecteerde zoekgezicht bestaat niet meer.",
   "serr_probe_too_large": "De referentiebeeld overschrijdt de groottebeperking (15 MB).",

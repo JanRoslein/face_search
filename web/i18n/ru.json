@@ -125,6 +125,7 @@
   "msg_bad_current": "Текущий пароль неверен.",
   "msg_weak_password": "Новый пароль должен содержать не менее 8 символов и совпадать с подтверждением.",
   "msg_revoked": "Токен отозван.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Выберите хотя бы одно дело для поиска.",
   "serr_query_face_not_found": "Выбранное лицо запроса больше не существует.",
   "serr_probe_too_large": "Изображение-образец превышает лимит размера (15 МБ).",

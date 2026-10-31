@@ -125,6 +125,7 @@
   "msg_bad_current": "La contrasenya actual és incorrecta.",
   "msg_weak_password": "La nova contrasenya ha de tenir com a mínim 8 caràcters i coincidir amb la confirmació.",
   "msg_revoked": "El token s'ha revocat.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Seleccioneu com a mínim un cas per cercar-hi.",
   "serr_query_face_not_found": "La cara de consulta seleccionada ja no existeix.",
   "serr_probe_too_large": "La imatge de referència supera el límit de mida (15 MB).",

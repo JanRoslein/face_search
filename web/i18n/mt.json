@@ -125,6 +125,7 @@
   "msg_bad_current": "Il-password attwali mhix korretta.",
   "msg_weak_password": "Il-password l-ġdida trid ikollha mill-inqas 8 karattri u taqbel mal-konferma.",
   "msg_revoked": "It-token irrevokat.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Agħżel każ wieħed mill-inqas biex tfittex.",
   "serr_query_face_not_found": "Il-wiċċ ta' referenza magħżul ma jeżistix aktar.",
   "serr_probe_too_large": "L-immaġni ta' referenza taqbeż il-limitu tad-daqs (15 MB).",

@@ -125,6 +125,7 @@
   "msg_bad_current": "Fjalëkalimi aktual është i pasaktë.",
   "msg_weak_password": "Fjalëkalimi i ri duhet të ketë të paktën 8 karaktere dhe të përputhet me konfirmimin.",
   "msg_revoked": "Tokeni u revokua.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Zgjidhni të paktën një rast për kërkim.",
   "serr_query_face_not_found": "Fytyra e kërkesës e zgjedhur nuk ekziston më.",
   "serr_probe_too_large": "Imazhi referencë e tejkalon kufirin e madhësisë (15 MB).",

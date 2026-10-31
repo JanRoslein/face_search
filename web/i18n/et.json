@@ -125,6 +125,7 @@
   "msg_bad_current": "Praegune parool on vale.",
   "msg_weak_password": "Uus parool peab olema vähemalt 8 tähemärki ja kattuma kinnitusega.",
   "msg_revoked": "Token tühistatud.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Valige vähemalt üks asiamaal, mida otsida.",
   "serr_query_face_not_found": "Valitud päringu nägu ei eksisteeri enam.",
   "serr_probe_too_large": "Viidepilt ületab suurusepiiri (15 MB).",

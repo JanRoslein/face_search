@@ -125,6 +125,7 @@
   "msg_bad_current": "La contraseña actual es incorrecta.",
   "msg_weak_password": "La nueva contraseña debe tener al menos 8 caracteres y coincidir con la confirmación.",
   "msg_revoked": "Token revocado.",
+  "msg_password_changed": "Password changed. Please sign in again.",
   "serr_no_cases_selected": "Seleccione al menos un caso para buscar.",
   "serr_query_face_not_found": "El rostro de consulta seleccionado ya no existe.",
   "serr_probe_too_large": "La imagen de referencia supera el límite de tamaño (15 MB).",
