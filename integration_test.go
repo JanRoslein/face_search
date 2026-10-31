@@ -1095,7 +1095,7 @@ func TestHowItWorksPage(t *testing.T) {
 
 func TestPasswordChangeInvalidatesSessions(t *testing.T) {
 	cA, u := itNewUser(t, "IT PassChg") // session A (password: password123)
-	cB := itLogin(t, u, "password123")   // second live session B
+	cB := itLogin(t, u, "password123")  // second live session B
 
 	// change the password using session A
 	form := url.Values{"current_password": {"password123"}, "new_password": {"newpass456"},
