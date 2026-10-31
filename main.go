@@ -132,7 +132,9 @@ func main() {
 		}
 	}
 
-	srv := &http.Server{Addr: ":" + cfg.Port, Handler: r, ReadHeaderTimeout: 10 * time.Second}
+	// No global Read/Write timeout: uploads can be up to 512 MB and must not
+	// be cut off on slow links. IdleTimeout reclaims idle keep-alive conns.
+	srv := &http.Server{Addr: ":" + cfg.Port, Handler: r, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	log.Printf("FaceSearch listening on :%s (python=%s)", cfg.Port, cfg.PythonURL)
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)

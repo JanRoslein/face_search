@@ -22,6 +22,10 @@ COPY python_service/ ./python_service/
 # buffalo_l models (SCRFD det_10g + ArcFace w600k_r50) baked in so the image is self-contained
 COPY models/buffalo_l/ ./models/buffalo_l/
 
+# Run as a dedicated non-root user.
+RUN useradd -u 10001 -M -s /usr/sbin/nologin facesearch && chown -R facesearch:facesearch /app
+USER 10001:10001
+
 EXPOSE 8001
 HEALTHCHECK --interval=10s --timeout=3s --start-period=90s --retries=6 \
     CMD python -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)" || exit 1

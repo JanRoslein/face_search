@@ -14,6 +14,11 @@ WORKDIR /app
 COPY --from=build /out/facesearch ./facesearch
 COPY web/ ./web/
 COPY schema.sql ./schema.sql
+# Run as a dedicated non-root user; the host's data dir must be owned by 10001
+# (one-time: docker run --rm -v "$PWD/data:/d" debian:bookworm-slim chown -R 10001:10001 /d)
+RUN groupadd -g 10001 fs && useradd -u 10001 -g fs -M -s /usr/sbin/nologin facesearch \
+    && chown -R facesearch:fs /app
+USER 10001:10001
 # DSN and python URL are intentionally NOT baked in — the compose file provides
 # FS_DSN (postgres://...@db:5432/...) and FS_PY_URL (http://python:8001).
 EXPOSE 8080
