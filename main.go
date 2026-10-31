@@ -126,6 +126,9 @@ func main() {
 			log.Printf("bootstrap admin: %v", err)
 		} else {
 			log.Printf("admin user ensured: %s", cfg.AdminUser)
+			if len(cfg.AdminPass) < 12 || cfg.AdminPass == "secret" {
+				log.Printf("WARNING: weak admin password configured — set a strong FS_ADMIN_PASSWORD before exposing this host")
+			}
 		}
 	}
 
