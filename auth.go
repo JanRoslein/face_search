@@ -268,6 +268,7 @@ func renderPage(c *gin.Context, code int, name string, data gin.H) {
 	data["Lang"] = lang
 	data["Year"] = time.Now().Year()
 	data["Langs"] = i18n.LangOptions()
+	data["AssetVer"] = assetVer
 	// page templates wrap their content in {{define "name"}} blocks, so we
 	// execute by the defined name (not the file name).
 	c.HTML(code, name, data)

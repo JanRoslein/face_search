@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/tailwind.css">
+<link rel="stylesheet" href="/static/css/tailwind.css?v={{.AssetVer}}">
 {{if .CSRF}}<meta name="csrf" content="{{.CSRF}}">{{end}}
 <meta name="confirm-delete" content="{{.L.T "confirm_delete"}}">
 </head>
@@ -59,6 +59,6 @@
 {{define "pagefoot"}}
 </main>
 <footer class="py-6 text-center text-xs muted">FaceSearch · InsightFace + ArcFace · pgvector · © {{.Year}}</footer>
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v={{.AssetVer}}"></script>
 </body>
 </html>{{end}}

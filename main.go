@@ -76,11 +76,12 @@ func randomHex(n int) string {
 }
 
 var (
-	cfg     Config
-	db      *DB
-	tmpl    *template.Template
-	i18n    *I18nStore
-	workers *WorkerPool
+	cfg      Config
+	db       *DB
+	tmpl     *template.Template
+	i18n     *I18nStore
+	workers  *WorkerPool
+	assetVer = fmt.Sprintf("%d", time.Now().Unix())
 )
 
 func main() {

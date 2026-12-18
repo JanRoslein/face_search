@@ -38,17 +38,25 @@
   <h2 class="section-title">{{.L.T "my_cases"}} <span class="chip !cursor-default">{{.MyCount}}</span></h2>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
     {{range .Cases}}{{if .IsOwner}}
-    <a href="/case/{{.ID}}" class="card-elevated card-link card-pad block">
-      <div class="font-medium text-base">{{.Title}}</div>
-      {{if .Description}}<div class="muted text-sm mt-1 line-clamp-2">{{.Description}}</div>{{end}}
-      <div class="flex items-center gap-3 mt-3 flex-wrap">
-        <span class="status-label status-{{.Status}}">{{if eq .Status "processing"}}{{$.L.T "status_processing"}}{{else if eq .Status "stopped"}}{{$.L.T "status_stopped"}}{{else if eq .Status "error"}}{{$.L.T "status_error"}}{{else}}{{$.L.T "status_ready"}}{{end}}</span>
-        <span class="muted text-xs">{{.ImageCount}} {{$.L.T "images_label"}} · {{.FaceCount}} {{$.L.T "faces_label"}}</span>
+    <div class="card-elevated card-link card-pad flex flex-col">
+      <a href="/case/{{.ID}}" class="block flex-1">
+        <div class="font-medium text-base">{{.Title}}</div>
+        {{if .Description}}<div class="muted text-sm mt-1 line-clamp-2">{{.Description}}</div>{{end}}
+        <div class="flex items-center gap-3 mt-3 flex-wrap">
+          <span class="status-label status-{{.Status}}">{{if eq .Status "processing"}}{{$.L.T "status_processing"}}{{else if eq .Status "stopped"}}{{$.L.T "status_stopped"}}{{else if eq .Status "error"}}{{$.L.T "status_error"}}{{else}}{{$.L.T "status_ready"}}{{end}}</span>
+          <span class="muted text-xs">{{.ImageCount}} {{$.L.T "images_label"}} · {{.FaceCount}} {{$.L.T "faces_label"}}</span>
+        </div>
+        {{if eq .Status "processing"}}
+        <div class="mt-3"><div class="progress-track"><div class="progress-bar" style="width:{{pct .ProcessedCount .ImageCount}}%"></div></div></div>
+        {{end}}
+      </a>
+      <div class="mt-4 pt-3 flex justify-end" style="border-top:1px solid rgb(var(--c-outline-variant));">
+        <form method="post" action="/case/{{.ID}}/delete" class="confirm-form" data-confirm="{{$.L.T "confirm_delete"}} — {{.Title}}">
+          <input type="hidden" name="csrf" value="{{$.CSRF}}">
+          <button type="submit" class="btn btn-text btn-sm" style="color:rgb(var(--c-error));">{{$.L.T "case_delete"}}</button>
+        </form>
       </div>
-      {{if eq .Status "processing"}}
-      <div class="mt-3"><div class="progress-track"><div class="progress-bar" style="width:{{pct .ProcessedCount .ImageCount}}%"></div></div></div>
-      {{end}}
-    </a>
+    </div>
     {{end}}{{end}}
   </div>
 </section>
