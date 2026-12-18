@@ -1,5 +1,4 @@
-/** eUprava (eds-angular) design tokens — all colors resolve to CSS variables so the
- *  light/dark switch works without any dark: variants in templates. */
+/** face_search design tokens — CSS-variable driven (light/dark). */
 const v = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
 
 module.exports = {
@@ -15,6 +14,7 @@ module.exports = {
         "surface-variant": v("surface-variant"), "on-surface-variant": v("on-surface-variant"),
         primary: v("primary"), "on-primary": v("on-primary"),
         "primary-container": v("primary-container"), "on-primary-container": v("on-primary-container"),
+        accent: v("accent"), "on-accent": v("on-accent"),
         secondary: v("secondary"), "on-secondary": v("on-secondary"),
         "secondary-container": v("secondary-container"), "on-secondary-container": v("on-secondary-container"),
         tertiary: v("tertiary"), "on-tertiary": v("on-tertiary"),
@@ -24,20 +24,24 @@ module.exports = {
         success: v("success"), warning: v("warning"), info: v("info"), "on-info": v("on-info"),
         outline: v("outline"), "outline-variant": v("outline-variant"),
         "inverse-surface": v("inverse-surface"), "inverse-on-surface": v("inverse-on-surface"),
-        "brand-navy": "#003964", "brand-red": "#E31E30",
+        "brand-navy": "#44403b", "brand-red": "#0a59d2",
       },
       fontFamily: {
-        // Orto RNIDS is licensed/custom and unavailable offline — spec-mandated fallback stack.
-        sans: ["system-ui", "Roboto", "Arial", "sans-serif"],
+        sans: ["Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
+        display: ["Waldenburg", "Inter", "system-ui", "-apple-system", "Segoe UI", "Roboto", "Arial", "sans-serif"],
+        mono: ["ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "Liberation Mono", "Courier New", "monospace"],
       },
       screens: { sm: "600px", md: "905px", lg: "1240px", xl: "1440px" },
-      borderRadius: { eds: "8px", field: "6px" },
+      borderRadius: { sm: "4px", md: "10px", lg: "12px", xl: "16px", eds: "12px", field: "10px" },
       boxShadow: {
-        "eds-1": "0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.14)",
-        "eds-2": "0 2px 6px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.12)",
-        "eds-hover": "0 4px 8px 3px rgba(0,0,0,.15)",
+        "eds-1": "rgba(0,0,0,0) 0px 0px 0px 0px, rgba(0,0,0,0) 0px 0px 0px 0px, rgba(0,0,0,0.06) 0px 0px 1px 0px, rgba(0,0,0,0.04) 0px 1px 2px 0px, rgba(0,0,0,0.04) 0px 2px 6px 0px",
+        "eds-2": "rgba(0,0,0,0) 0px 0px 0px 0px, rgba(0,0,0,0) 0px 0px 0px 0px, rgba(0,0,0,0.08) 0px 0px 1px 0px, rgba(0,0,0,0.06) 0px 2px 4px 0px, rgba(0,0,0,0.06) 0px 8px 16px 0px",
+        "eds-hover": "rgba(0,0,0,0) 0px 0px 0px 0px, rgba(0,0,0,0) 0px 0px 0px 0px, rgba(0,0,0,0.10) 0px 0px 1px 0px, rgba(0,0,0,0.06) 0px 4px 8px 0px, rgba(0,0,0,0.06) 0px 12px 24px 0px",
+        "card": "rgb(255,255,255) 0px 0px 0px 0px inset, rgba(0,0,0,0.075) 0px 0px 0px 0.5px inset, rgba(0,0,0,0) 0px 0px 0px 0px",
       },
       maxWidth: { container: "1200px" },
+      transitionDuration: { DEFAULT: "300ms", fast: "150ms", slow: "500ms" },
+      transitionTimingFunction: { DEFAULT: "cubic-bezier(0.4, 0, 0.2, 1)" },
     },
   },
 };

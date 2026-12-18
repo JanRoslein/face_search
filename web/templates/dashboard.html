@@ -23,11 +23,16 @@
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <input type="text" name="title" placeholder="{{.L.T "case_title_ph"}}" required maxlength="120" class="form-input md:w-64 !mb-0">
     <input type="text" name="description" placeholder="{{.L.T "case_desc_ph"}}" maxlength="300" class="form-input flex-1 !mb-0">
-    <button class="btn btn-filled">{{.L.T "create_case"}}</button>
+    <button class="btn btn-accent">{{.L.T "create_case"}}</button>
   </form>
 </section>
 
-{{if not .Cases}}<div class="card-outlined card-pad text-center muted py-8">{{.L.T "no_cases_yet"}}</div>{{end}}
+{{if not .Cases}}
+<div class="card-outlined card-pad text-center py-10">
+  <p class="font-medium">{{.L.T "no_cases_yet"}}</p>
+  <p class="muted text-sm mt-2">{{.L.T "onboarding_hint"}}</p>
+</div>
+{{end}}
 
 <section>
   <h2 class="section-title">{{.L.T "my_cases"}} <span class="chip !cursor-default">{{.MyCount}}</span></h2>
@@ -37,7 +42,7 @@
       <div class="font-medium text-base">{{.Title}}</div>
       {{if .Description}}<div class="muted text-sm mt-1 line-clamp-2">{{.Description}}</div>{{end}}
       <div class="flex items-center gap-3 mt-3 flex-wrap">
-        <span class="status-label status-{{.Status}}">{{if eq .Status "processing"}}{{$.L.T "status_processing"}}{{else if eq .Status "error"}}{{$.L.T "status_error"}}{{else}}{{$.L.T "status_ready"}}{{end}}</span>
+        <span class="status-label status-{{.Status}}">{{if eq .Status "processing"}}{{$.L.T "status_processing"}}{{else if eq .Status "stopped"}}{{$.L.T "status_stopped"}}{{else if eq .Status "error"}}{{$.L.T "status_error"}}{{else}}{{$.L.T "status_ready"}}{{end}}</span>
         <span class="muted text-xs">{{.ImageCount}} {{$.L.T "images_label"}} · {{.FaceCount}} {{$.L.T "faces_label"}}</span>
       </div>
       {{if eq .Status "processing"}}
@@ -48,6 +53,7 @@
   </div>
 </section>
 
+{{if .SharedCount}}
 <section>
   <h2 class="section-title">{{.L.T "shared_with_me"}} <span class="chip !cursor-default">{{.SharedCount}}</span></h2>
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -55,12 +61,13 @@
     <a href="/case/{{.ID}}" class="card-elevated card-link card-pad block">
       <div class="font-medium text-base">{{.Title}}</div>
       <div class="flex items-center gap-3 mt-3 flex-wrap">
-        <span class="status-label status-{{.Status}}">{{if eq .Status "processing"}}{{$.L.T "status_processing"}}{{else if eq .Status "error"}}{{$.L.T "status_error"}}{{else}}{{$.L.T "status_ready"}}{{end}}</span>
+        <span class="status-label status-{{.Status}}">{{if eq .Status "processing"}}{{$.L.T "status_processing"}}{{else if eq .Status "stopped"}}{{$.L.T "status_stopped"}}{{else if eq .Status "error"}}{{$.L.T "status_error"}}{{else}}{{$.L.T "status_ready"}}{{end}}</span>
         <span class="muted text-xs">{{.OwnerName}} · {{.ImageCount}} {{$.L.T "images_label"}} · {{.FaceCount}} {{$.L.T "faces_label"}}</span>
       </div>
     </a>
     {{end}}{{end}}
   </div>
 </section>
+{{end}}
 {{template "pagefoot" .}}
 {{end}}

@@ -5,82 +5,138 @@
   <div>
     <h1 class="page-title">{{.Case.Title}}</h1>
     {{if .Case.Description}}<p class="muted text-sm mt-1">{{.Case.Description}}</p>{{end}}
-    <span class="status-label status-{{.Case.Status}} mt-2 inline-flex">{{if eq .Case.Status "processing"}}{{.L.T "status_processing"}}{{else if eq .Case.Status "error"}}{{.L.T "status_error"}}{{else}}{{.L.T "status_ready"}}{{end}}</span>
-  </div>
-  <div class="flex gap-2">
-    {{if .Case.IsOwner}}
-    <form method="post" action="/case/{{.Case.ID}}/delete" class="confirm-form"><input type="hidden" name="csrf" value="{{.CSRF}}">
-      <button class="btn btn-error">{{.L.T "case_delete"}}</button></form>
-    {{end}}
+    <div class="flex items-center gap-3 mt-2 flex-wrap">
+      <span id="case-status-badge" class="status-label status-{{.Case.Status}} inline-flex">{{if eq .Case.Status "processing"}}{{.L.T "status_processing"}}{{else if eq .Case.Status "stopped"}}{{.L.T "status_stopped"}}{{else if eq .Case.Status "error"}}{{.L.T "status_error"}}{{else}}{{.L.T "status_ready"}}{{end}}</span>
+      <span class="muted text-xs">{{.Case.ImageCount}} {{.L.T "images_label"}} · {{.Case.FaceCount}} {{.L.T "faces_label"}}</span>
+    </div>
   </div>
 </div>
 
 {{if .UpErr}}<div class="banner-error">{{.L.P "up_err" .UpErr}}</div>{{end}}
-{{if .UpRejected.Rejects}}<div class="banner-error"><strong>{{.L.TArgs "up_rejected_title" "n" (printf "%d" (len .UpRejected.Rejects))}}</strong>
+{{if .UpRejected.Rejects}}<div class="banner-error" role="status"><strong>{{.L.TArgs "up_rejected_title" "n" (printf "%d" (len .UpRejected.Rejects))}}</strong>
   {{range $r := .UpRejected.Rejects}} <span title="{{$r.Name}}">{{$r.Name}}</span> ({{$.L.P "up_reason" $r.Reason}}){{end}}</div>{{end}}
 {{if .ShareErr}}<div class="banner-error">{{.L.P "share_err" .ShareErr}}</div>{{end}}
 
-<!-- live progress: polled by app.js every 2 s while processing -->
-<div id="progress" data-case-id="{{.Case.ID}}" data-status="{{.Case.Status}}"
-     class="card-elevated card-pad mb-6 {{if ne .Case.Status "processing"}}hidden{{end}}">
+<!-- upload progress (client-side, shown while files are being sent) -->
+<div id="upload-progress" class="card-elevated card-pad mb-4 hidden" aria-live="polite"
+     data-done="{{.L.T "upload_complete_indexing"}}" data-skipped="{{.L.T "upload_skipped_msg"}}" data-none-valid="{{.L.T "upload_none_valid"}}">
   <div class="flex items-center justify-between text-sm font-medium mb-2">
-    <span>{{.L.T "progress_processing"}}</span>
+    <span>{{.L.T "upload_progress"}}</span>
+    <span id="upload-progress-text" class="muted">0%</span>
+  </div>
+  <div class="progress-track"><div id="upload-progress-bar" class="progress-bar" style="width:0%"></div></div>
+  <div id="upload-progress-note" class="text-xs mt-2 muted"></div>
+</div>
+
+<!-- indexing progress: polled by app.js while processing; also shown on reentry if stopped with pending work -->
+<div id="progress" data-case-id="{{.Case.ID}}" data-status="{{.Case.Status}}"
+     data-pending-label="{{.L.T "progress_pending_label"}}"
+     data-failed-label="{{.L.T "progress_failed_label"}}"
+     class="card-elevated card-pad mb-6 {{if and (ne .Case.Status "processing") (ne .Case.Status "stopped")}}hidden{{end}}">
+  <div class="flex items-center justify-between text-sm font-medium mb-2">
+    <span id="progress-label" data-processing="{{.L.T "progress_processing"}}" data-stopped="{{.L.T "progress_stopped"}}">{{if eq .Case.Status "stopped"}}{{.L.T "progress_stopped"}}{{else}}{{.L.T "progress_processing"}}{{end}}</span>
     <span id="progress-text" class="muted">{{.Case.ProcessedCount}} / {{.Case.ImageCount}}</span>
   </div>
   <div class="progress-track"><div id="progress-bar" class="progress-bar" style="width:{{pct .Case.ProcessedCount .Case.ImageCount}}%"></div></div>
-  {{if .Case.FailedCount}}<div class="text-xs mt-2" style="color:rgb(var(--c-error))">{{.L.TArgs "progress_failed_count" "n" (printf "%d" .Case.FailedCount)}}</div>{{end}}
+  <div class="flex items-center justify-between gap-3 mt-2">
+    <div id="progress-meta" class="text-xs muted">
+      {{if .Case.PendingCount}}{{.L.TArgs "progress_pending_count" "n" (printf "%d" .Case.PendingCount)}}{{end}}
+      {{if .Case.FailedCount}} <span style="color:rgb(var(--c-error))">{{.L.TArgs "progress_failed_count" "n" (printf "%d" .Case.FailedCount)}}</span>{{end}}
+    </div>
+    <div class="flex gap-2">
+      <form method="post" action="/case/{{.Case.ID}}/stop" id="stop-form" class="{{if ne .Case.Status "processing"}}hidden{{end}}">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn btn-outlined btn-sm" type="submit">{{.L.T "stop_processing"}}</button>
+      </form>
+      <form method="post" action="/case/{{.Case.ID}}/resume" id="resume-form" class="{{if or (ne .Case.Status "stopped") (eq .Case.PendingCount 0)}}hidden{{end}}">
+        <input type="hidden" name="csrf" value="{{.CSRF}}">
+        <button class="btn btn-filled btn-sm" type="submit">{{.L.T "resume_processing"}}</button>
+      </form>
+    </div>
+  </div>
+  <p class="text-xs muted mt-2">{{.L.T "indexing_bg_hint"}}</p>
 </div>
 
-{{if and .Case.FailedCount (ne .Case.Status "processing")}}<div class="banner-error mb-4">{{.L.TArgs "progress_failed_count" "n" (printf "%d" .Case.FailedCount)}}</div>{{end}}
+{{if and .Case.FailedCount (and (ne .Case.Status "processing") (ne .Case.Status "stopped"))}}<div class="banner-error mb-4">{{.L.TArgs "progress_failed_count" "n" (printf "%d" .Case.FailedCount)}}</div>{{end}}
 
 <!-- search gate: locked until processing finished AND faces exist; app.js reloads on ready so it unlocks live -->
-<div class="card-filled card-pad mb-6 flex items-center justify-between gap-4" data-search-gate="{{if and .Case.FaceCount (ne .Case.Status "processing")}}unlocked{{else}}locked{{end}}">
-  <span class="font-medium">{{.L.T "search_cta_title"}}</span>
-  {{if and .Case.FaceCount (ne .Case.Status "processing")}}
-  <a href="/search?case_id={{.Case.ID}}" class="btn btn-filled shrink-0">🔓 {{.L.T "search_unlock_btn"}} →</a>
+<div class="card-filled card-pad mb-6 flex items-center justify-between gap-4" data-search-gate="{{if and .Case.FaceCount (eq .Case.Status "ready")}}unlocked{{else}}locked{{end}}">
+  <div>
+    <span class="font-medium block">{{.L.T "search_cta_title"}}</span>
+    <span class="muted text-xs">{{if eq .Case.Status "processing"}}{{.L.T "indexing_bg_hint"}}{{else if eq .Case.Status "stopped"}}{{.L.T "progress_stopped"}}{{else if not .Case.FaceCount}}{{.L.T "search_locked_nofaces"}}{{end}}</span>
+  </div>
+  {{if and .Case.FaceCount (eq .Case.Status "ready")}}
+  <a href="/search?case_id={{.Case.ID}}" class="btn btn-accent shrink-0">🔓 {{.L.T "search_unlock_btn"}} →</a>
   {{else if eq .Case.Status "processing"}}
   <span class="btn btn-outlined shrink-0" style="opacity:.45;pointer-events:none" aria-disabled="true">🔒 {{.L.T "status_processing"}}</span>
+  {{else if eq .Case.Status "stopped"}}
+  <span class="btn btn-outlined shrink-0" style="opacity:.45;pointer-events:none" aria-disabled="true">🔒 {{.L.T "status_stopped"}}</span>
   {{else}}
   <span class="btn btn-outlined shrink-0" style="opacity:.45;pointer-events:none" aria-disabled="true">🔒 {{.L.T "search_locked_nofaces"}}</span>
   {{end}}
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
-  <form method="post" action="/case/{{.Case.ID}}/upload" enctype="multipart/form-data" class="card-elevated card-pad lg:col-span-2">
+<div class="grid grid-cols-1 gap-4 mb-6">
+  <form method="post" action="/case/{{.Case.ID}}/upload" enctype="multipart/form-data" id="upload-form" class="card-elevated card-pad">
     <input type="hidden" name="csrf" value="{{.CSRF}}">
     <h2 class="card-title">{{.L.T "upload_images"}}</h2>
     <p class="muted text-sm mb-3">{{.L.T "upload_hint"}}</p>
+    <div id="drop-zone" tabindex="0" role="button" aria-label="{{.L.T "upload_drop_here"}}" class="rounded-eds border-2 border-dashed p-5 mb-3 text-center transition cursor-pointer" style="border-color:rgb(var(--c-outline-variant));background:rgb(var(--c-surface-container-low))">
+      <p class="text-sm font-medium" id="drop-zone-label">{{.L.T "upload_drop_here"}}</p>
+      <p class="muted text-xs mt-1" id="drop-zone-files"></p>
+    </div>
     <div class="flex items-center gap-3 flex-wrap">
       <input type="file" id="upfiles" name="files" multiple accept=".zip,.jpg,.jpeg,.png,.webp,.bmp" class="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary-container file:px-4 file:py-2 file:text-sm file:font-medium file:text-on-primary-container">
       <button type="button" class="btn btn-outlined" id="pickfolder">{{.L.T "upload_folder_btn"}}</button>
-      <button class="btn btn-filled">{{.L.T "add"}}</button>
+      <button class="btn btn-accent" type="submit" id="upload-submit">{{.L.T "upload_btn"}}</button>
     </div>
   </form>
 
-  {{if .Case.IsOwner}}
-  <section class="card-elevated card-pad">
-    <h2 class="card-title">{{.L.T "share_access"}}</h2>
-    <form method="post" action="/case/{{.Case.ID}}/share" class="flex gap-2">
-      <input type="hidden" name="csrf" value="{{.CSRF}}">
-      <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="{{.L.T "share_username_ph"}}" required class="form-input !mb-0 flex-1 min-w-0">
-      <button class="btn btn-filled">{{.L.T "add_share"}}</button>
-    </form>
-    {{if .Shares}}
-    <ul class="mt-3 space-y-2 text-sm">
-      {{range .Shares}}<li class="flex items-center justify-between gap-2"><span>{{.Username}}{{if .Name}} · {{.Name}}{{end}}</span>
-        <form method="post" action="/case/{{$.Case.ID}}/unshare"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user_id" value="{{.UserID}}">
-          <button class="btn btn-text btn-sm">{{$.L.T "remove"}}</button></form></li>{{end}}
-    </ul>
-    {{else}}<p class="muted text-sm mt-3">—</p>{{end}}
-  </section>
-  {{end}}
+  <details class="card-elevated card-pad">
+    <summary class="cursor-pointer font-medium">{{.L.T "manage_case"}}</summary>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-4">
+      {{if .Case.IsOwner}}
+      <section>
+        <h3 class="text-sm font-semibold mb-2">{{.L.T "share_access"}}</h3>
+        <form method="post" action="/case/{{.Case.ID}}/share" class="flex gap-2">
+          <input type="hidden" name="csrf" value="{{.CSRF}}">
+          <input type="text" name="username" pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="{{.L.T "share_username_ph"}}" required class="form-input !mb-0 flex-1 min-w-0">
+          <button class="btn btn-filled">{{.L.T "add_share"}}</button>
+        </form>
+        {{if .Shares}}
+        <ul class="mt-3 space-y-2 text-sm">
+          {{range .Shares}}<li class="flex items-center justify-between gap-2"><span>{{.Username}}{{if .Name}} · {{.Name}}{{end}}</span>
+            <form method="post" action="/case/{{$.Case.ID}}/unshare"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="user_id" value="{{.UserID}}">
+              <button class="btn btn-text btn-sm">{{$.L.T "remove"}}</button></form></li>{{end}}
+        </ul>
+        {{else}}<p class="muted text-sm mt-3">{{.L.T "no_shared_yet"}}</p>{{end}}
+      </section>
+      {{end}}
 
-  <a href="/case/{{.Case.ID}}/download" class="card-filled card-pad flex items-center justify-between hover:brightness-95 transition">
-    <span class="font-medium">{{.L.T "download_tagged"}}</span><span aria-hidden="true">⬇</span>
-  </a>
+      <section class="flex items-start">
+        {{if .TaggedCount}}
+        <a href="/case/{{.Case.ID}}/download" class="btn btn-outlined">⬇ {{.L.TArgs "download_tagged_count" "n" (printf "%d" .TaggedCount)}}</a>
+        {{else}}
+        <span class="muted text-sm">{{.L.T "download_tagged"}}</span>
+        {{end}}
+      </section>
+
+      {{if .Case.IsOwner}}
+      <section class="flex items-start lg:justify-end">
+        <form method="post" action="/case/{{.Case.ID}}/delete" class="confirm-form" data-confirm="{{.L.T "confirm_delete"}} — {{.Case.Title}}"><input type="hidden" name="csrf" value="{{.CSRF}}">
+          <button class="btn btn-error">{{.L.T "case_delete"}}</button></form>
+      </section>
+      {{end}}
+    </div>
+  </details>
 </div>
 
-{{if not .Images}}<div class="card-outlined card-pad text-center muted py-8">{{.L.T "no_cases_yet"}}</div>{{end}}
+{{if not .Images}}
+<div class="card-outlined card-pad text-center py-10">
+  <p class="font-medium">{{.L.T "no_images_yet"}}</p>
+  <p class="muted text-sm mt-2">{{.L.T "no_images_yet_hint"}}</p>
+</div>
+{{end}}
 
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
   {{range $im := .Images}}

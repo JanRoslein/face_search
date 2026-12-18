@@ -50,6 +50,7 @@ type CaseRow struct {
 	FaceCount      int
 	ProcessedCount int
 	FailedCount    int
+	PendingCount   int
 	CreatedAt      time.Time
 	IsOwner        bool
 	OwnerName      string
@@ -57,7 +58,11 @@ type CaseRow struct {
 
 func listAccessibleCases(userID int64) ([]CaseRow, error) {
 	rows, err := db.Pool.Query(`
-		SELECT c.id, c.owner_id, c.title, c.description, c.status, c.image_count, c.face_count, (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')), (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'), c.created_at,
+		SELECT c.id, c.owner_id, c.title, c.description, c.status, c.image_count, c.face_count,
+		       (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')),
+		       (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'),
+		       (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='pending'),
+		       c.created_at,
 		       (c.owner_id = $1), COALESCE(u.display_name, u.username)
 		FROM cases c JOIN users u ON u.id = c.owner_id
 		WHERE c.owner_id = $1 OR EXISTS (SELECT 1 FROM case_shares s WHERE s.case_id = c.id AND s.user_id = $1)
@@ -69,7 +74,7 @@ func listAccessibleCases(userID int64) ([]CaseRow, error) {
 	var out []CaseRow
 	for rows.Next() {
 		var cr CaseRow
-		if err := rows.Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description, &cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &cr.CreatedAt, &cr.IsOwner, &cr.OwnerName); err != nil {
+		if err := rows.Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description, &cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &cr.PendingCount, &cr.CreatedAt, &cr.IsOwner, &cr.OwnerName); err != nil {
 			return nil, err
 		}
 		out = append(out, cr)
@@ -126,7 +131,9 @@ func CreateCaseHandler(c *gin.Context) {
 		return
 	}
 	var id string
-	err := db.Pool.QueryRow(`INSERT INTO cases (owner_id, title, description) VALUES ($1,$2,$3) RETURNING id`,
+	// New cases start as 'ready' (no images to index yet). Status becomes
+	// 'processing' only when images are actually uploaded/enqueued.
+	err := db.Pool.QueryRow(`INSERT INTO cases (owner_id, title, description, status) VALUES ($1,$2,$3,'ready') RETURNING id`,
 		u.ID, title, desc).Scan(&id)
 	if err != nil {
 		c.Error(err)
@@ -173,16 +180,26 @@ func CaseStatusJSON(c *gin.Context) {
 		return
 	}
 	var cr CaseRow
+	var pendingCount int
 	err := db.Pool.QueryRow(`SELECT id, owner_id, title, description, status, image_count, face_count,
-		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')), (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'), created_at
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')),
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'),
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='pending'),
+		created_at
 		FROM cases c WHERE id=$1`, caseID).Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description,
-		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &cr.CreatedAt)
+		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &pendingCount, &cr.CreatedAt)
 	if err != nil {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
-	c.JSON(200, gin.H{"status": cr.Status, "image_count": cr.ImageCount,
-		"processed_count": cr.ProcessedCount, "failed_count": cr.FailedCount, "face_count": cr.FaceCount})
+	c.JSON(200, gin.H{
+		"status":          cr.Status,
+		"image_count":     cr.ImageCount,
+		"processed_count": cr.ProcessedCount,
+		"failed_count":    cr.FailedCount,
+		"pending_count":   pendingCount,
+		"face_count":      cr.FaceCount,
+	})
 }
 
 func CaseDetailPage(c *gin.Context) {
@@ -194,9 +211,12 @@ func CaseDetailPage(c *gin.Context) {
 	}
 	var cr CaseRow
 	err := db.Pool.QueryRow(`SELECT id, owner_id, title, description, status, image_count, face_count,
-		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')), (SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'), created_at
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status IN ('done','failed')),
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='failed'),
+		(SELECT count(*) FROM images i WHERE i.case_id=c.id AND i.status='pending'),
+		created_at
 		FROM cases c WHERE id=$1`, caseID).Scan(&cr.ID, &cr.OwnerID, &cr.Title, &cr.Description,
-		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &cr.CreatedAt)
+		&cr.Status, &cr.ImageCount, &cr.FaceCount, &cr.ProcessedCount, &cr.FailedCount, &cr.PendingCount, &cr.CreatedAt)
 	if err != nil {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
@@ -264,14 +284,61 @@ func CaseDetailPage(c *gin.Context) {
 		})
 	}
 
+	var taggedCount int
+	db.Pool.QueryRow(`SELECT count(*) FROM face_tags t JOIN faces f ON f.id=t.face_id JOIN images i ON i.id=f.image_id WHERE i.case_id=$1`, caseID).Scan(&taggedCount)
+
 	renderPage(c, 200, "case_detail", gin.H{
-		"Case":       cr,
-		"Images":     images,
-		"Shares":     shares,
-		"UpErr":      c.Query("up_err"),
-		"ShareErr":   c.Query("share_err"),
-		"UpRejected": upRejected,
+		"Case":        cr,
+		"Images":      images,
+		"Shares":      shares,
+		"UpErr":       c.Query("up_err"),
+		"ShareErr":    c.Query("share_err"),
+		"UpRejected":  upRejected,
+		"TaggedCount": taggedCount,
 	})
+}
+
+func StopCaseHandler(c *gin.Context) {
+	u := currentUser(c)
+	caseID := c.Param("id")
+	if !canManageCase(u, caseID) {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
+	db.Pool.Exec(`UPDATE cases SET status='stopped', updated_at=now() WHERE id=$1 AND status='processing'`, caseID)
+	db.Audit(sql.NullInt64{Int64: u.ID, Valid: true}, "case_stopped", caseID, c.ClientIP())
+	c.Redirect(http.StatusFound, "/case/"+caseID)
+}
+
+func ResumeCaseHandler(c *gin.Context) {
+	u := currentUser(c)
+	caseID := c.Param("id")
+	if !canManageCase(u, caseID) {
+		c.AbortWithStatus(http.StatusForbidden)
+		return
+	}
+	// Only resume when there is pending work.
+	var pending int
+	db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1 AND status='pending'`, caseID).Scan(&pending)
+	if pending == 0 {
+		settleCaseIfIdle(caseID)
+		c.Redirect(http.StatusFound, "/case/"+caseID)
+		return
+	}
+	db.Pool.Exec(`UPDATE cases SET status='processing', updated_at=now() WHERE id=$1`, caseID)
+	rows, err := db.Pool.Query(`SELECT id FROM images WHERE case_id=$1 AND status='pending' ORDER BY created_at`, caseID)
+	if err == nil {
+		var ids []string
+		for rows.Next() {
+			var id string
+			rows.Scan(&id)
+			ids = append(ids, id)
+		}
+		rows.Close()
+		workers.Enqueue(caseID, ids)
+	}
+	db.Audit(sql.NullInt64{Int64: u.ID, Valid: true}, "case_resumed", caseID, c.ClientIP())
+	c.Redirect(http.StatusFound, "/case/"+caseID)
 }
 
 func DeleteCaseHandler(c *gin.Context) {

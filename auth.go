@@ -309,7 +309,11 @@ func requireCSRF() gin.HandlerFunc {
 		}
 		if !constantTimeEq(got, want) {
 			log.Printf("csrf mismatch: user_id=%d ip=%s path=%s", sessVal.(*Session).UserID, c.ClientIP(), c.Request.URL.Path)
-			c.AbortWithStatus(http.StatusForbidden)
+			if wantsJSON(c) {
+				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "csrf"})
+			} else {
+				c.AbortWithStatus(http.StatusForbidden)
+			}
 			return
 		}
 		c.Next()
@@ -438,24 +442,7 @@ func LogoutHandler(c *gin.Context) {
 
 func ProfilePage(c *gin.Context) {
 	u := currentUser(c)
-	var tokens []map[string]any
-	rows, err := db.Pool.Query(`SELECT id, name, created_at, COALESCE(expires_at,'epoch'), last_used_at FROM api_tokens WHERE user_id=$1 ORDER BY created_at DESC`, u.ID)
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var id string
-			var name string
-			var created, expires time.Time
-			var lastUsed sql.NullTime
-			rows.Scan(&id, &name, &created, &expires, &lastUsed)
-			tokens = append(tokens, map[string]any{
-				"ID": id, "Name": name, "Created": created,
-				"Expires": expires, "NeverExpire": expires.Equal(time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC)),
-				"LastUsed": lastUsed,
-			})
-		}
-	}
-	renderPage(c, 200, "profile", gin.H{"Tokens": tokens, "Msg": c.Query("msg")})
+	renderPage(c, 200, "profile", gin.H{"Tokens": loadAPITokens(u.ID), "Msg": c.Query("msg")})
 }
 
 func ChangePasswordHandler(c *gin.Context) {
@@ -489,6 +476,28 @@ func ChangePasswordHandler(c *gin.Context) {
 	c.Redirect(http.StatusFound, "/login?msg=password_changed")
 }
 
+func loadAPITokens(userID int64) []map[string]any {
+	var tokens []map[string]any
+	rows, err := db.Pool.Query(`SELECT id, name, created_at, COALESCE(expires_at,'epoch'), last_used_at FROM api_tokens WHERE user_id=$1 ORDER BY created_at DESC`, userID)
+	if err != nil {
+		return tokens
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id string
+		var name string
+		var created, expires time.Time
+		var lastUsed sql.NullTime
+		rows.Scan(&id, &name, &created, &expires, &lastUsed)
+		tokens = append(tokens, map[string]any{
+			"ID": id, "Name": name, "Created": created,
+			"Expires": expires, "NeverExpire": expires.Equal(time.Date(1970, 1, 1, 0, 0, 0, 0, time.UTC)),
+			"LastUsed": lastUsed,
+		})
+	}
+	return tokens
+}
+
 func CreateTokenHandler(c *gin.Context) {
 	u := currentUser(c)
 	name := strings.TrimSpace(c.PostForm("token_name"))
@@ -511,7 +520,7 @@ func CreateTokenHandler(c *gin.Context) {
 		return
 	}
 	db.Audit(sql.NullInt64{Int64: u.ID, Valid: true}, "api_token_created", name, c.ClientIP())
-	renderPage(c, 200, "profile", gin.H{"NewToken": raw, "Tokens": nil})
+	renderPage(c, 200, "profile", gin.H{"NewToken": raw, "Tokens": loadAPITokens(u.ID)})
 }
 
 func RevokeTokenHandler(c *gin.Context) {

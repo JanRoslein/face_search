@@ -23,7 +23,7 @@ import (
 
 const (
 	maxFilesPerUpload  = 200
-	maxFileBytes       = 64 << 20                       // 64 MB per image
+	maxFileBytes       = 50 << 20                       // 50 MB per image
 	maxZipBytes        = 512 << 20                      // compressed zip cap
 	maxZipUncompressed = 1 << 30                        // total extracted cap (zip-bomb guard)
 	allowedImageExts   = " .jpg .jpeg .png .webp .bmp " // space-padded both ends for the " ext " lookup
@@ -31,6 +31,14 @@ const (
 
 func isAllowedImage(name string) bool {
 	return strings.Contains(allowedImageExts, " "+strings.ToLower(filepath.Ext(name))+" ")
+}
+
+func isAllowedImageMIME(mime string) bool {
+	mime = strings.ToLower(strings.TrimSpace(strings.SplitN(mime, ";", 2)[0]))
+	if mime == "" || mime == "application/octet-stream" || mime == "binary/octet-stream" {
+		return true // unknown/generic; rely on magic bytes
+	}
+	return strings.HasPrefix(mime, "image/")
 }
 
 // sanitizeFilename strips any path components; only the base name survives.
@@ -162,8 +170,19 @@ func (w *WorkerPool) Enqueue(caseID string, imageIDs []string) {
 	}
 }
 
+func (w *WorkerPool) caseStatus(caseID string) string {
+	var st string
+	if err := w.db.Pool.QueryRow(`SELECT status FROM cases WHERE id=$1`, caseID).Scan(&st); err != nil {
+		return ""
+	}
+	return st
+}
+
 func (w *WorkerPool) processJob(j job) {
 	for _, imageID := range j.imageIDs {
+		if w.caseStatus(j.caseID) == "stopped" {
+			return // user requested stop; pending images remain pending for a future resume
+		}
 		w.processImage(j.caseID, imageID)
 	}
 	w.finalizeCase(j.caseID)
@@ -177,10 +196,18 @@ func markImageFailed(imageID, reason string) {
 
 // processImage runs the Python pipeline for one stored image and persists faces.
 func (w *WorkerPool) processImage(caseID, imageID string) {
+	if w.caseStatus(caseID) == "stopped" {
+		return
+	}
+	// Atomically claim the image so duplicate queue deliveries don't double-process it.
 	var stored string
-	if err := w.db.Pool.QueryRow(`SELECT stored_name FROM images WHERE id=$1`, imageID).Scan(&stored); err != nil {
-		log.Printf("image %s: lookup failed: %v", imageID, err)
-		markImageFailed(imageID, "db lookup failed")
+	err := w.db.Pool.QueryRow(`UPDATE images SET status='processing' WHERE id=$1 AND status='pending' RETURNING stored_name`, imageID).Scan(&stored)
+	if err == sql.ErrNoRows {
+		return // already claimed/done/failed
+	}
+	if err != nil {
+		log.Printf("image %s: claim failed: %v", imageID, err)
+		markImageFailed(imageID, "db claim failed")
 		return
 	}
 	p := filepath.Join(cfg.DataDir, "uploads", caseID, stored)
@@ -234,12 +261,15 @@ func (w *WorkerPool) finalizeCase(caseID string) {
 	var pending int
 	w.db.Pool.QueryRow(`SELECT count(*) FROM images WHERE case_id=$1 AND status NOT IN ('done','failed')`, caseID).Scan(&pending)
 	if pending == 0 {
-		w.db.Pool.Exec(`UPDATE cases SET status='ready', updated_at=now() WHERE id=$1 AND status<>'error'`, caseID)
+		w.db.Pool.Exec(`UPDATE cases SET status='ready', updated_at=now() WHERE id=$1 AND status NOT IN ('error','stopped')`, caseID)
 	}
 }
 
 // RecoverStuckCases re-queues images that were never processed (server restart).
 func (w *WorkerPool) RecoverStuckCases() (int, error) {
+	// Reset images that were claimed ('processing') by a previous process that crashed.
+	db.Pool.Exec(`UPDATE images SET status='pending' WHERE status='processing'`)
+
 	rows, err := w.db.Pool.Query(`SELECT id FROM cases WHERE status='processing'`)
 	if err != nil {
 		return 0, err
@@ -253,7 +283,7 @@ func (w *WorkerPool) RecoverStuckCases() (int, error) {
 	rows.Close()
 	total := 0
 	for _, cid := range caseIDs {
-		irows, err := w.db.Pool.Query(`SELECT id FROM images WHERE case_id=$1 AND status='pending'`, cid)
+		irows, err := w.db.Pool.Query(`SELECT id FROM images WHERE case_id=$1 AND status='pending' ORDER BY created_at`, cid)
 		if err != nil {
 			continue
 		}
@@ -287,15 +317,15 @@ func canManageCase(u User, caseID string) bool {
 
 // ingestMultipart parses the multipart body (form field "files": one .zip or
 // many images), stores files, registers image rows and enqueues processing.
-// Returns (acceptedCount, errKey); errKey is "" on success.
-func ingestMultipart(c *gin.Context, caseID string) (int, string) {
+// Returns (acceptedCount, errKey, rejects); errKey is "" on success.
+func ingestMultipart(c *gin.Context, caseID string) (int, string, []uploadReject) {
 	if ct := c.GetHeader("Content-Type"); !strings.HasPrefix(ct, "multipart/form-data") {
-		return 0, "bad_upload"
+		return 0, "bad_upload", nil
 	}
 	// The CSRF middleware already parsed multipart bodies; this is a no-op
 	// in that case and covers direct API-style calls.
 	if err := c.Request.ParseMultipartForm(64 << 20); err != nil {
-		return 0, "bad_upload"
+		return 0, "bad_upload", nil
 	}
 
 	dir := filepath.Join(cfg.DataDir, "uploads", caseID)
@@ -329,7 +359,8 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 			added += n
 		default:
 			ext := strings.ToLower(filepath.Ext(name))
-			if !isAllowedImage(name) {
+			mime := fh.Header.Get("Content-Type")
+			if !isAllowedImage(name) || !isAllowedImageMIME(mime) {
 				rejects = append(rejects, uploadReject{name, "not_an_image"})
 				continue
 			}
@@ -361,7 +392,20 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 
 	if len(newImageIDs) > 0 {
 		db.Pool.Exec(`UPDATE cases SET status='processing', image_count=image_count+$2, updated_at=now() WHERE id=$1`, caseID, len(newImageIDs))
-		workers.Enqueue(caseID, newImageIDs)
+		// Enqueue all pending images (includes newly inserted ones and any left from a previous stop).
+		rows, err := db.Pool.Query(`SELECT id FROM images WHERE case_id=$1 AND status='pending' ORDER BY created_at`, caseID)
+		if err == nil {
+			var pendingIDs []string
+			for rows.Next() {
+				var id string
+				rows.Scan(&id)
+				pendingIDs = append(pendingIDs, id)
+			}
+			rows.Close()
+			workers.Enqueue(caseID, pendingIDs)
+		} else {
+			workers.Enqueue(caseID, newImageIDs)
+		}
 	}
 	settleCaseIfIdle(caseID)
 	if len(rejects) > 0 {
@@ -370,7 +414,7 @@ func ingestMultipart(c *gin.Context, caseID string) (int, string) {
 			Rejects  []uploadReject
 		}{added, rejects})
 	}
-	return added, errKey
+	return added, errKey, rejects
 }
 
 // settleCaseIfIdle marks a processing case ready when nothing remains to be
@@ -384,16 +428,39 @@ func settleCaseIfIdle(caseID string) {
 	}
 }
 
+func wantsJSON(c *gin.Context) bool {
+	return c.GetHeader("X-Requested-With") == "fetch" || strings.Contains(c.GetHeader("Accept"), "application/json")
+}
+
 func UploadHandler(c *gin.Context) {
 	u := currentUser(c)
 	caseID := c.Param("id")
 	if !canManageCase(u, caseID) {
-		c.AbortWithStatus(http.StatusForbidden)
+		if wantsJSON(c) {
+			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+		} else {
+			c.AbortWithStatus(http.StatusForbidden)
+		}
 		return
 	}
-	added, errKey := ingestMultipart(c, caseID)
+	log.Printf("upload: case=%s user=%d content_length=%d", caseID, u.ID, c.Request.ContentLength)
+	added, errKey, rejects := ingestMultipart(c, caseID)
+	log.Printf("upload result: case=%s accepted=%d rejected=%d err=%s", caseID, added, len(rejects), errKey)
 	if added > 0 {
 		db.Audit(sql.NullInt64{Int64: u.ID, Valid: true}, "images_uploaded", fmt.Sprintf("%s:%d", caseID, added), c.ClientIP())
+	}
+	if wantsJSON(c) {
+		resp := gin.H{"accepted": added, "rejected": len(rejects), "status": "processing"}
+		if len(rejects) > 0 {
+			resp["rejected_files"] = rejects
+		}
+		if errKey != "" {
+			resp["error"] = errKey
+			c.JSON(http.StatusBadRequest, resp)
+			return
+		}
+		c.JSON(200, resp)
+		return
 	}
 	if errKey != "" {
 		c.Redirect(http.StatusFound, "/case/"+caseID+"?up_err="+errKey)

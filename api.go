@@ -91,7 +91,8 @@ func APICaseCreate(c *gin.Context) {
 		return
 	}
 	var id string
-	err := db.Pool.QueryRow(`INSERT INTO cases (owner_id, title, description) VALUES ($1,$2,$3) RETURNING id`,
+	// New cases start ready; processing begins only after images are uploaded.
+	err := db.Pool.QueryRow(`INSERT INTO cases (owner_id, title, description, status) VALUES ($1,$2,$3,'ready') RETURNING id`,
 		u.ID, strings.TrimSpace(body.Title), body.Description).Scan(&id)
 	if err != nil {
 		c.JSON(500, gin.H{"error": "db"})
@@ -160,13 +161,13 @@ func APICaseUpload(c *gin.Context) {
 		c.AbortWithStatusJSON(403, gin.H{"error": "forbidden"})
 		return
 	}
-	added, errKey := ingestMultipart(c, caseID)
+	added, errKey, rejects := ingestMultipart(c, caseID)
 	if errKey != "" {
-		c.JSON(http.StatusBadRequest, gin.H{"error": errKey})
+		c.JSON(http.StatusBadRequest, gin.H{"error": errKey, "accepted": added, "rejected": len(rejects)})
 		return
 	}
 	db.Audit(nullID(u.ID), "api_images_uploaded", caseID+":"+itoa(added), c.ClientIP())
-	c.JSON(202, gin.H{"accepted": added, "status": "processing"})
+	c.JSON(202, gin.H{"accepted": added, "rejected": len(rejects), "status": "processing"})
 }
 
 func APICaseFaces(c *gin.Context) {

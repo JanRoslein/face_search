@@ -71,6 +71,7 @@ func newRouter() *gin.Engine {
 	r := gin.New()
 	r.Use(gin.Recovery())
 	r.Use(securityHeaders())
+	r.MaxMultipartMemory = 64 << 20 // 64 MB in-memory; larger parts spill to temp files
 	r.SetHTMLTemplate(tmpl)
 	r.Static("/static", cfg.StaticDir)
 
@@ -91,6 +92,8 @@ func newRouter() *gin.Engine {
 		auth.POST("/cases", CreateCaseHandler)
 		auth.GET("/case/:id", CaseDetailPage)
 		auth.POST("/case/:id/delete", DeleteCaseHandler)
+		auth.POST("/case/:id/stop", StopCaseHandler)
+		auth.POST("/case/:id/resume", ResumeCaseHandler)
 		auth.POST("/case/:id/share", ShareHandler)
 		auth.POST("/case/:id/unshare", UnshareHandler)
 		auth.POST("/case/:id/upload", UploadHandler)

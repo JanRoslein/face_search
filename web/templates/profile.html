@@ -24,7 +24,7 @@
       <input type="password" name="new_password" minlength="8" autocomplete="new-password" required class="form-input"></label>
     <label class="form-field !mb-0 w-full md:w-56"><span class="form-label">{{.L.T "confirm_pw"}}</span>
       <input type="password" name="confirm_password" minlength="8" autocomplete="new-password" required class="form-input"></label>
-    <button class="btn btn-filled mt-4 md:mt-7">{{.L.T "save_password"}}</button>
+    <button class="btn btn-accent mt-4 md:mt-7">{{.L.T "save_password"}}</button>
   </form>
 </section>
 
@@ -37,19 +37,18 @@
       <input type="text" name="token_name" placeholder="{{.L.T "token_name_ph"}}" maxlength="60" class="form-input"></label>
     <label class="form-field !mb-0 w-full md:w-52"><span class="form-label">{{.L.T "expires_days_ph"}}</span>
       <input type="number" name="expires_days" min="1" max="3650" placeholder="{{.L.T "expires_days_ph"}}" class="form-input"></label>
-    <button class="btn btn-filled mt-4 md:mt-7">{{.L.T "create_token"}}</button>
+    <button class="btn btn-accent mt-4 md:mt-7">{{.L.T "create_token"}}</button>
   </form>
   {{if .Tokens}}
   <div class="overflow-x-auto mt-4">
   <table class="table-eds">
-    <thead><tr><th>{{.L.T "token_name_ph"}}</th><th>{{.L.T "audit_time"}}</th><th></th><th>{{.L.T "last_used"}}</th><th></th></tr></thead>
+    <thead><tr><th>{{.L.T "token_name_ph"}}</th><th>{{.L.T "audit_time"}}</th><th>{{.L.T "last_used"}}</th><th></th></tr></thead>
     <tbody>
       {{range .Tokens}}<tr>
-        <td>{{index . "Name"}}</td>
-        <td class="muted">{{(index . "Created").Format "2006-01-02"}}{{if not (index . "NeverExpire")}} → {{(index . "Expires").Format "2006-01-02"}}{{else}} ({{$.L.T "never_expires"}}){{end}}</td>
-        <td></td>
-        <td class="muted">{{if (index . "LastUsed").Valid}}{{(index . "LastUsed").Time.Format "2006-01-02 15:04"}}{{else}}—{{end}}</td>
-        <td><form method="post" action="/profile/tokens/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="token_id" value="{{index . "ID"}}">
+        <td class="font-medium">{{index . "Name"}}</td>
+        <td class="muted text-xs">{{(index . "Created").Format "2006-01-02"}}{{if not (index . "NeverExpire")}} → {{(index . "Expires").Format "2006-01-02"}}{{else}} ({{$.L.T "never_expires"}}){{end}}</td>
+        <td class="muted text-xs">{{if (index . "LastUsed").Valid}}{{(index . "LastUsed").Time.Format "2006-01-02 15:04"}}{{else}}—{{end}}</td>
+        <td class="text-right"><form method="post" action="/profile/tokens/revoke"><input type="hidden" name="csrf" value="{{$.CSRF}}"><input type="hidden" name="token_id" value="{{index . "ID"}}">
           <button class="btn btn-error btn-sm">{{$.L.T "revoke"}}</button></form></td>
       </tr>{{end}}
     </tbody>

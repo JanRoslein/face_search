@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS cases (
     owner_id    BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     title       TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
-    status      TEXT NOT NULL DEFAULT 'processing' CHECK (status IN ('processing','ready','error')),
+    status      TEXT NOT NULL DEFAULT 'ready' CHECK (status IN ('processing','ready','error','stopped')),
     image_count INTEGER NOT NULL DEFAULT 0,
     face_count  INTEGER NOT NULL DEFAULT 0,
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -136,3 +136,13 @@ ALTER TABLE images ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'pendin
 ALTER TABLE images ADD COLUMN IF NOT EXISTS fail_reason TEXT;
 -- backfill: rows processed before this column existed have width set by the pipeline
 UPDATE images SET status='done' WHERE width IS NOT NULL AND status='pending';
+
+-- migration: allow 'stopped' case status for user-initiated pause/stop
+ALTER TABLE cases DROP CONSTRAINT IF EXISTS cases_status_check;
+ALTER TABLE cases ADD CONSTRAINT cases_status_check CHECK (status IN ('processing','ready','error','stopped'));
+
+-- migration: new cases should not be 'processing' before any images are uploaded.
+-- Fix any existing empty cases stuck in processing, and fix the column default.
+ALTER TABLE cases ALTER COLUMN status SET DEFAULT 'ready';
+UPDATE cases SET status='ready', updated_at=now()
+WHERE status='processing' AND image_count=0 AND NOT EXISTS (SELECT 1 FROM images i WHERE i.case_id=cases.id);
