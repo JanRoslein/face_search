@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"database/sql"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -51,6 +53,8 @@ func searchErrKey(err error) string {
 		return "serr_no_access"
 	case strings.Contains(s, "query face not found"):
 		return "serr_query_face_not_found"
+	case strings.Contains(s, "probe image type not supported"):
+		return "serr_probe_failed"
 	case strings.Contains(s, "probe processing failed"):
 		return "serr_probe_failed"
 	case strings.Contains(s, "no face found in probe"):
@@ -112,8 +116,8 @@ func (s *searchQuery) createSearchRun(userID int64) (string, error) {
 		return "", fmt.Errorf("no cases selected")
 	}
 	for _, cid := range s.CaseIDs {
-		if !canAccessCase(userID, cid) {
-			return "", fmt.Errorf("no access to case %s", cid[:8])
+		if !isUUID(cid) || !canAccessCase(userID, cid) {
+			return "", fmt.Errorf("no access to case %s", shortID(cid))
 		}
 	}
 	if s.TopK <= 0 || s.TopK > 1000 {
@@ -134,6 +138,25 @@ func (s *searchQuery) createSearchRun(userID int64) (string, error) {
 		queryEmb, _ = parseVecText(embText)
 		source = "face:" + s.QueryFaceID
 	case len(s.ProbeBytes) > 0:
+		ext := strings.ToLower(filepath.Ext(sanitizeFilename(s.ProbeName)))
+		if !isAllowedImage("x" + ext) {
+			ext = ".jpg"
+		}
+		if !validateImageMagic(ext, s.ProbeBytes) {
+			// Try common image signatures; reject unknown content to avoid storing/serving active content.
+			switch {
+			case len(s.ProbeBytes) >= 3 && s.ProbeBytes[0] == 0xFF && s.ProbeBytes[1] == 0xD8 && s.ProbeBytes[2] == 0xFF:
+				ext = ".jpg"
+			case len(s.ProbeBytes) >= 8 && bytes.Equal(s.ProbeBytes[:8], []byte{0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A}):
+				ext = ".png"
+			case len(s.ProbeBytes) >= 12 && string(s.ProbeBytes[0:4]) == "RIFF" && string(s.ProbeBytes[8:12]) == "WEBP":
+				ext = ".webp"
+			case len(s.ProbeBytes) >= 2 && s.ProbeBytes[0] == 'B' && s.ProbeBytes[1] == 'M':
+				ext = ".bmp"
+			default:
+				return "", fmt.Errorf("probe image type not supported")
+			}
+		}
 		out, err := workers.callPython(s.ProbeBytes)
 		if err != nil {
 			return "", fmt.Errorf("probe processing failed: %w", err)
@@ -148,10 +171,6 @@ func (s *searchQuery) createSearchRun(userID int64) (string, error) {
 			}
 		}
 		queryEmb = best.Embedding
-		ext := ".jpg"
-		if i := strings.LastIndex(s.ProbeName, "."); i >= 0 && len(s.ProbeName)-i <= 5 {
-			ext = s.ProbeName[i:]
-		}
 		stored := randomHex(16) + ext
 		os.MkdirAll(filepath.Join(cfg.DataDir, "probes"), 0o750)
 		if err := os.WriteFile(filepath.Join(cfg.DataDir, "probes", stored), s.ProbeBytes, 0o640); err != nil {
@@ -218,6 +237,18 @@ func (s *searchQuery) createSearchRun(userID int64) (string, error) {
 }
 
 func randomUUID() string { return uuid.NewString() }
+
+func isUUID(s string) bool {
+	_, err := uuid.Parse(s)
+	return err == nil
+}
+
+func shortID(id string) string {
+	if len(id) >= 8 {
+		return id[:8]
+	}
+	return id
+}
 
 // ---------- web handlers ----------
 
@@ -339,6 +370,24 @@ func SearchResultsPage(c *gin.Context) {
 
 // ---------- tagging ----------
 
+func safeLocalRedirect(c *gin.Context, fallback string) {
+	ref := c.GetHeader("Referer")
+	if ref == "" {
+		c.Redirect(http.StatusFound, fallback)
+		return
+	}
+	u, err := url.Parse(ref)
+	if err != nil || u.Host != "" || u.Scheme != "" || !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") {
+		c.Redirect(http.StatusFound, fallback)
+		return
+	}
+	dest := u.Path
+	if u.RawQuery != "" {
+		dest += "?" + u.RawQuery
+	}
+	c.Redirect(http.StatusFound, dest)
+}
+
 func TagFaceHandler(c *gin.Context) {
 	u := currentUser(c)
 	faceID := c.Param("id")
@@ -354,7 +403,7 @@ func TagFaceHandler(c *gin.Context) {
 		c.JSON(200, gin.H{"tagged": true})
 		return
 	}
-	c.Redirect(http.StatusFound, c.GetHeader("Referer"))
+	safeLocalRedirect(c, "/case/"+caseID)
 }
 
 func UntagFaceHandler(c *gin.Context) {
@@ -371,7 +420,7 @@ func UntagFaceHandler(c *gin.Context) {
 		c.JSON(200, gin.H{"tagged": false})
 		return
 	}
-	c.Redirect(http.StatusFound, c.GetHeader("Referer"))
+	safeLocalRedirect(c, "/case/"+caseID)
 }
 
 func isJSONRequest(c *gin.Context) bool {

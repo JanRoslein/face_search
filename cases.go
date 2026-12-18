@@ -16,6 +16,9 @@ import (
 // ---------- access control ----------
 
 func canAccessCase(userID int64, caseID string) bool {
+	if !isUUID(caseID) {
+		return false
+	}
 	key := fmt.Sprintf("acc:%d:%s", userID, caseID)
 	if v, ok := cacheAccess.Get(key); ok {
 		return v.(bool)
@@ -31,13 +34,8 @@ func canAccessCase(userID int64, caseID string) bool {
 }
 
 func invalidateCaseAccess(caseID string) {
-	// cache keys are per-user; simplest correct move: drop the whole map by TTL (30s) —
-	// but shares change immediately, so purge entries for this case explicitly.
-	for k := range cacheAccess.items { //nolint:staticcheck
-		if strings.HasSuffix(k, ":"+caseID) {
-			cacheAccess.Delete(k)
-		}
-	}
+	// cache keys are per-user; shares must take effect immediately.
+	cacheAccess.DeleteSuffix(":" + caseID)
 }
 
 type CaseRow struct {
@@ -344,9 +342,12 @@ func ResumeCaseHandler(c *gin.Context) {
 func DeleteCaseHandler(c *gin.Context) {
 	u := currentUser(c)
 	caseID := c.Param("id")
+	if !isUUID(caseID) {
+		c.AbortWithStatus(http.StatusNotFound)
+		return
+	}
 	var owner int64
-	db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner)
-	if owner != u.ID && u.Role != "admin" {
+	if err := db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner); err != nil || (owner != u.ID && u.Role != "admin") {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
@@ -363,9 +364,12 @@ func DeleteCaseHandler(c *gin.Context) {
 func ShareHandler(c *gin.Context) {
 	u := currentUser(c)
 	caseID := c.Param("id")
+	if !isUUID(caseID) {
+		c.AbortWithStatus(http.StatusNotFound)
+		return
+	}
 	var owner int64
-	db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner)
-	if owner != u.ID && u.Role != "admin" {
+	if err := db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner); err != nil || (owner != u.ID && u.Role != "admin") {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
@@ -389,9 +393,12 @@ func ShareHandler(c *gin.Context) {
 func UnshareHandler(c *gin.Context) {
 	u := currentUser(c)
 	caseID := c.Param("id")
+	if !isUUID(caseID) {
+		c.AbortWithStatus(http.StatusNotFound)
+		return
+	}
 	var owner int64
-	db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner)
-	if owner != u.ID && u.Role != "admin" {
+	if err := db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner); err != nil || (owner != u.ID && u.Role != "admin") {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
@@ -414,7 +421,13 @@ func ServeImage(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
+	ext := strings.ToLower(filepath.Ext(stored))
+	if !isAllowedImage("x" + ext) {
+		c.AbortWithStatus(http.StatusNotFound)
+		return
+	}
 	p := filepath.Join(cfg.DataDir, "uploads", caseID, stored)
+	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Cache-Control", "private, max-age=3600")
 	c.File(p)
 }
@@ -428,11 +441,20 @@ func ServeProbe(c *gin.Context) {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}
+	ext := strings.ToLower(filepath.Ext(stored))
+	if !isAllowedImage("x" + ext) {
+		c.AbortWithStatus(http.StatusNotFound)
+		return
+	}
 	p := filepath.Join(cfg.DataDir, "probes", stored)
+	c.Header("X-Content-Type-Options", "nosniff")
 	c.Header("Cache-Control", "private, max-age=3600")
 	c.File(p)
 }
 
 func removeCaseFiles(caseID string) {
+	if !isUUID(caseID) {
+		return
+	}
 	os.RemoveAll(filepath.Join(cfg.DataDir, "uploads", caseID))
 }

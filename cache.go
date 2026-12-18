@@ -2,6 +2,7 @@ package main
 
 import (
 	"container/list"
+	"strings"
 	"sync"
 	"time"
 )
@@ -61,6 +62,17 @@ func (c *TTLCache) Delete(key string) {
 	defer c.mu.Unlock()
 	if el, ok := c.items[key]; ok {
 		c.removeLocked(el)
+	}
+}
+
+// DeleteSuffix removes all entries whose key ends with suffix.
+func (c *TTLCache) DeleteSuffix(suffix string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for key, el := range c.items {
+		if strings.HasSuffix(key, suffix) {
+			c.removeLocked(el)
+		}
 	}
 }
 

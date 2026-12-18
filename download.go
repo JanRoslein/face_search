@@ -29,6 +29,10 @@ func DownloadHandler(c *gin.Context) {
 			c.AbortWithStatus(code)
 		}
 	}
+	if !isUUID(runID) {
+		fail(http.StatusNotFound, "run not found")
+		return
+	}
 
 	var userID int64
 	var caseIDs []string
@@ -82,7 +86,7 @@ func DownloadHandler(c *gin.Context) {
 	}
 
 	c.Header("Content-Type", "application/zip")
-	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="facesearch_%s_%s.zip"`, mode, runID[:8]))
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="facesearch_%s_%s.zip"`, mode, shortID(runID)))
 	zw := zip.NewWriter(c.Writer)
 	defer zw.Close()
 
@@ -119,7 +123,7 @@ func round4(f float64) float64 { return float64(int64(f*10000)) / 10000 }
 func CaseDownloadHandler(c *gin.Context) {
 	u := currentUser(c)
 	caseID := c.Param("id")
-	if !canAccessCase(u.ID, caseID) {
+	if !isUUID(caseID) || !canAccessCase(u.ID, caseID) {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
@@ -141,7 +145,7 @@ func CaseDownloadHandler(c *gin.Context) {
 	}
 
 	c.Header("Content-Type", "application/zip")
-	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="facesearch_case_%s_tagged.zip"`, caseID[:8]))
+	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="facesearch_case_%s_tagged.zip"`, shortID(caseID)))
 	zw := zip.NewWriter(c.Writer)
 	defer zw.Close()
 	for _, e := range entries {

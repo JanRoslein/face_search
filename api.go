@@ -141,6 +141,10 @@ func APICaseGet(c *gin.Context) {
 func APICaseDelete(c *gin.Context) {
 	u := apiUser(c)
 	caseID := c.Param("id")
+	if !isUUID(caseID) {
+		c.AbortWithStatusJSON(404, gin.H{"error": "not found"})
+		return
+	}
 	var owner int64
 	if err := db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner); err != nil || (owner != u.ID && u.Role != "admin") {
 		c.AbortWithStatusJSON(403, gin.H{"error": "forbidden"})
@@ -173,17 +177,21 @@ func APICaseUpload(c *gin.Context) {
 func APICaseFaces(c *gin.Context) {
 	u := apiUser(c)
 	caseID := c.Param("id")
-	if !canAccessCase(u.ID, caseID) {
+	if !isUUID(caseID) || !canAccessCase(u.ID, caseID) {
 		c.AbortWithStatusJSON(403, gin.H{"error": "forbidden"})
 		return
 	}
 	limit := parseTopK(c.DefaultQuery("limit", "200"), 200)
 	q := `SELECT f.id, i.filename, f.bbox_x, f.bbox_y, f.bbox_w, f.bbox_h, f.det_score,
-			EXISTS(SELECT 1 FROM face_tags t WHERE t.face_id=f.id AND t.user_id=$3)
+			EXISTS(SELECT 1 FROM face_tags t WHERE t.face_id=f.id AND t.user_id=$2)
 			FROM faces f JOIN images i ON i.id=f.image_id WHERE i.case_id=$1`
-	args := []any{caseID}
+	args := []any{caseID, u.ID}
 	if imgID := c.Query("image_id"); imgID != "" {
-		q += ` AND f.image_id=$2`
+		if !isUUID(imgID) {
+			c.JSON(400, gin.H{"error": "bad image_id"})
+			return
+		}
+		q += ` AND f.image_id=$3`
 		args = append(args, imgID)
 	}
 	q += ` ORDER BY f.det_score DESC LIMIT $` + itoa(len(args)+1)
@@ -232,7 +240,7 @@ func APISearchCreate(c *gin.Context) {
 	}
 	runID, err := q.createSearchRun(u.ID)
 	if err != nil {
-		c.JSON(400, gin.H{"error": err.Error()})
+		c.JSON(400, gin.H{"error": searchErrKey(err)})
 		return
 	}
 	var hits int

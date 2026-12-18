@@ -308,6 +308,9 @@ func (w *WorkerPool) RecoverStuckCases() (int, error) {
 
 // canManageCase reports whether the user owns the case or is an admin.
 func canManageCase(u User, caseID string) bool {
+	if !isUUID(caseID) {
+		return false
+	}
 	var owner int64
 	if err := db.Pool.QueryRow(`SELECT owner_id FROM cases WHERE id=$1`, caseID).Scan(&owner); err != nil {
 		return false

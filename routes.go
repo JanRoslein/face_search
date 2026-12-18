@@ -69,6 +69,9 @@ func securityHeaders() gin.HandlerFunc {
 
 func newRouter() *gin.Engine {
 	r := gin.New()
+	// Do not trust forwarded-client-IP headers by default; prevents spoofing of
+	// rate limits and audit IPs when not behind a trusted reverse proxy.
+	_ = r.SetTrustedProxies(nil)
 	r.Use(gin.Recovery())
 	r.Use(securityHeaders())
 	r.MaxMultipartMemory = 64 << 20 // 64 MB in-memory; larger parts spill to temp files
