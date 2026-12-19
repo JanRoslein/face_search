@@ -1,0 +1,37 @@
+InsightFace buffalo_l model weights — license notice
+====================================================
+
+This directory contains pretrained model weights distributed as part of the
+InsightFace "buffalo_l" model pack:
+
+  - det_10g.onnx      (SCRFD-10GF face detector)
+  - w600k_r50.onnx    (ResNet50@WebFace600K face recognition/embedding model)
+
+Upstream source: InsightFace (https://github.com/deepinsight/insightface)
+Model pack:      buffalo_l
+Upstream refs:   https://github.com/deepinsight/insightface/tree/master/model_zoo
+                 https://github.com/deepinsight/insightface/blob/master/python-package/README.md
+
+LICENSE / TERMS (upstream)
+--------------------------
+The InsightFace source code is released under the MIT License. However, the
+pretrained models provided by InsightFace (including model packs such as
+buffalo_l, whether manually or automatically downloaded) are available for
+NON-COMMERCIAL RESEARCH PURPOSES ONLY.
+
+Commercial use of these model weights requires a separate commercial license
+from InsightFace. For commercial licensing, see:
+  - https://insightface.ai/solutions/face-recognition-licensing
+  - https://github.com/deepinsight/insightface (README license section)
+  - recognition-oss-pack@insightface.ai (per InsightFace README)
+
+IMPORTANT
+---------
+These model-weight files are NOT licensed under the Apache-2.0 license that
+applies to the rest of this repository's code. They remain subject to the
+upstream InsightFace non-commercial research-only model terms.
+
+If you need to use this project for commercial purposes, you must obtain an
+appropriate commercial license for these InsightFace models from InsightFace, or
+replace them with your own trained / properly licensed model weights that are
+compatible with this pipeline (detector + 512-d embedding model).

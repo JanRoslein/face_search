@@ -1,0 +1,21 @@
+FaceSearch
+Copyright 2026 FaceSearch contributors
+
+This repository's source code, documentation, configuration, and other original
+materials are licensed under the Apache License, Version 2.0 (see LICENSE),
+EXCEPT for the third-party model weights noted below.
+
+Third-party model weights (NOT licensed under Apache-2.0)
+---------------------------------------------------------
+The pretrained face detection/recognition model weights in:
+  - models/buffalo_l/det_10g.onnx
+  - models/buffalo_l/w600k_r50.onnx
+
+are part of the InsightFace "buffalo_l" model pack (SCRFD det_10g +
+ArcFace/ResNet50 w600k_r50, WebFace600K). These model weights are third-party
+assets from InsightFace and are provided under InsightFace's model terms:
+"non-commercial research purposes only" (commercial use requires a separate
+license from InsightFace). They are NOT covered by this repository's Apache-2.0
+code license.
+
+See models/buffalo_l/MODEL-LICENSE.txt for details and upstream references.

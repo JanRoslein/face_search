@@ -194,6 +194,11 @@ Možné body souladu/kolize:
 - Nízká kvalita nebo velmi malé obrázky snižují přesnost.
 - Prahy předzpracování (např. minimální počet pixelů) je nutné volit podle případu, aby nedošlo k vyřazení relevantních důkazů.
 
-## Odpovědné použití
+## Licence / odpovědné použití
+
+- **Kód (tento repozitář, kromě vah modelů):** licencován pod [Apache License 2.0](LICENSE).
+- **Váhy modelů (`models/buffalo_l/*.onnx`):** jde o third-party předtrénované váhy InsightFace `buffalo_l`, které jsou poskytovány pouze pro **nekomerční výzkumné účely** (nevztahuje se na ně licence Apache-2.0 pro kód). Viz [`models/buffalo_l/MODEL-LICENSE.txt`](models/buffalo_l/MODEL-LICENSE.txt) a [`NOTICE`](NOTICE).
+
+**Upozornění pro komerční použití:** dodávané váhy modelů nejsou licencovány pro komerční použití. Pro komerční použití tohoto projektu je nutné **natrénovat vlastní model** (nebo použít jiné vhodně licencované náhradní váhy kompatibilní s touto pipeline) a zajistit potřebná práva/licence k takovému modelu; licence Apache-2.0 se vztahuje pouze na kód, nikoli na third-party váhy InsightFace.
 
 Používejte pouze v souladu s platným právem, interní autorizací a forenzními postupy.

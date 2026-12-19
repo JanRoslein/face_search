@@ -135,6 +135,8 @@ The Python service loads ONNX models from `models/buffalo_l/`:
 
 These are stored via Git LFS in this repository.
 
+**Model-weight license (separate from code):** the bundled `buffalo_l` weights are third-party InsightFace models and are available for **non-commercial research purposes only** (not under this repo's Apache-2.0 code license). See [`models/buffalo_l/MODEL-LICENSE.txt`](models/buffalo_l/MODEL-LICENSE.txt) and [`NOTICE`](NOTICE). For commercial use, obtain a commercial InsightFace model license or replace these with your own trained / properly licensed models.
+
 ---
 
 ## Security and operational notes
@@ -195,5 +197,10 @@ Potential compliance considerations:
 - Preprocessing thresholds (e.g., minimum pixel count) must be chosen per case to avoid discarding relevant evidence.
 
 ## License / responsible use
+
+- **Code (this repository, except model weights):** licensed under the [Apache License 2.0](LICENSE).
+- **Model weights (`models/buffalo_l/*.onnx`):** third-party InsightFace `buffalo_l` pretrained weights, provided for **non-commercial research purposes only** (separate from the Apache-2.0 code license). See [`models/buffalo_l/MODEL-LICENSE.txt`](models/buffalo_l/MODEL-LICENSE.txt) and [`NOTICE`](NOTICE).
+
+**Commercial use notice:** the bundled model weights are not licensed for commercial use. To use this project for commercial purposes, you must **train your own model** (or otherwise obtain/ use properly licensed replacement weights compatible with this pipeline) and ensure you have the required rights/licenses for that model; the Apache-2.0 license applies only to the code, not to the third-party InsightFace weights.
 
 Use only in accordance with applicable law, internal authorization, and forensic procedures.
