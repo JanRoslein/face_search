@@ -42,46 +42,88 @@ func DownloadHandler(c *gin.Context) {
 		return
 	}
 
-	type entry struct {
+	type fileEntry struct {
 		ImageID   string  `json:"image_id"`
+		CaseID    string  `json:"-"`
 		Filename  string  `json:"filename"`
 		Stored    string  `json:"-"`
 		CaseTitle string  `json:"case"`
 		BestScore float64 `json:"best_score,omitempty"`
 	}
-	var entries []entry
+
+	var files []fileEntry
+	fileIdx := map[string]int{}
+	ensureFile := func(imageID, caseID, filename, stored, caseTitle string) int {
+		if idx, ok := fileIdx[imageID]; ok {
+			return idx
+		}
+		fileIdx[imageID] = len(files)
+		files = append(files, fileEntry{ImageID: imageID, CaseID: caseID, Filename: filename, Stored: stored, CaseTitle: caseTitle})
+		return fileIdx[imageID]
+	}
+
+	hits := []map[string]any{}
 
 	switch mode {
 	case "score":
 		minScore, _ := strconv.ParseFloat(c.DefaultQuery("min_score", "0"), 32)
-		rows, err := db.Pool.Query(`SELECT i.id, i.filename, i.stored_name, c.title, max(h.score)
+		rows, err := db.Pool.Query(`SELECT h.face_id, i.id, i.filename, i.stored_name, i.case_id, c.title,
+			f.bbox_x, f.bbox_y, f.bbox_w, f.bbox_h, h.score
 			FROM search_hits h JOIN faces f ON f.id=h.face_id JOIN images i ON i.id=f.image_id JOIN cases c ON c.id=i.case_id
-			WHERE h.run_id=$1 AND h.score >= $2 GROUP BY i.id, i.filename, i.stored_name, c.title ORDER BY max(h.score) DESC`, runID, minScore)
+			WHERE h.run_id=$1 AND h.score >= $2 ORDER BY h.score DESC`, runID, minScore)
 		if err != nil {
 			c.AbortWithStatus(500)
 			return
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var e entry
-			rows.Scan(&e.ImageID, &e.Filename, &e.Stored, &e.CaseTitle, &e.BestScore)
-			entries = append(entries, e)
+			var fid, imageID, filename, stored, caseID, caseTitle string
+			var bx, by, bw, bh int
+			var sc float64
+			if err := rows.Scan(&fid, &imageID, &filename, &stored, &caseID, &caseTitle, &bx, &by, &bw, &bh, &sc); err != nil {
+				continue
+			}
+			idx := ensureFile(imageID, caseID, filename, stored, caseTitle)
+			if sc > files[idx].BestScore {
+				files[idx].BestScore = sc
+			}
+			hits = append(hits, map[string]any{
+				"face_id":  fid,
+				"image_id": imageID,
+				"filename": filename,
+				"case":     caseTitle,
+				"bbox":     [4]int{bx, by, bw, bh},
+				"score":    round4(sc),
+			})
 		}
 	default: // tagged
-		rows, err := db.Pool.Query(`SELECT DISTINCT i.id, i.filename, i.stored_name, c.title
-			FROM images i JOIN cases c ON c.id=i.case_id
+		rows, err := db.Pool.Query(`SELECT f.id, i.id, i.filename, i.stored_name, i.case_id, c.title,
+			f.bbox_x, f.bbox_y, f.bbox_w, f.bbox_h
+			FROM faces f
+			JOIN images i ON i.id = f.image_id
+			JOIN cases c ON c.id = i.case_id
 			WHERE i.case_id = ANY($1::uuid[]) AND EXISTS (
-				SELECT 1 FROM faces f WHERE f.image_id=i.id AND EXISTS(
-					SELECT 1 FROM face_tags t WHERE t.face_id=f.id AND t.user_id=$2))`, caseIDs, u.ID)
+				SELECT 1 FROM face_tags t WHERE t.face_id=f.id AND t.user_id=$2)
+			ORDER BY c.title, i.filename, f.bbox_y, f.bbox_x`, caseIDs, u.ID)
 		if err != nil {
 			c.AbortWithStatus(500)
 			return
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var e entry
-			rows.Scan(&e.ImageID, &e.Filename, &e.Stored, &e.CaseTitle)
-			entries = append(entries, e)
+			var fid, imageID, filename, stored, caseID, caseTitle string
+			var bx, by, bw, bh int
+			if err := rows.Scan(&fid, &imageID, &filename, &stored, &caseID, &caseTitle, &bx, &by, &bw, &bh); err != nil {
+				continue
+			}
+			ensureFile(imageID, caseID, filename, stored, caseTitle)
+			hits = append(hits, map[string]any{
+				"face_id":  fid,
+				"image_id": imageID,
+				"filename": filename,
+				"case":     caseTitle,
+				"bbox":     [4]int{bx, by, bw, bh},
+			})
 		}
 	}
 
@@ -90,9 +132,9 @@ func DownloadHandler(c *gin.Context) {
 	zw := zip.NewWriter(c.Writer)
 	defer zw.Close()
 
-	manifest := map[string]any{"mode": mode, "run_id": runID, "files": []map[string]any{}}
-	for _, e := range entries {
-		p := filepath.Join(cfg.DataDir, "uploads", caseOfImage(e.ImageID), e.Stored)
+	manifest := map[string]any{"mode": mode, "run_id": runID, "files": []map[string]any{}, "hits": hits}
+	for _, e := range files {
+		p := filepath.Join(cfg.DataDir, "uploads", e.CaseID, e.Stored)
 		raw, err := os.ReadFile(p)
 		if err != nil {
 			continue
@@ -113,12 +155,6 @@ func DownloadHandler(c *gin.Context) {
 	json.NewEncoder(mw).Encode(manifest)
 }
 
-func caseOfImage(imageID string) string {
-	var cid string
-	db.Pool.QueryRow(`SELECT case_id FROM images WHERE id=$1`, imageID).Scan(&cid)
-	return cid
-}
-
 func round4(f float64) float64 { return float64(int64(f*10000)) / 10000 }
 func CaseDownloadHandler(c *gin.Context) {
 	u := currentUser(c)
@@ -127,33 +163,57 @@ func CaseDownloadHandler(c *gin.Context) {
 		c.AbortWithStatus(http.StatusForbidden)
 		return
 	}
-	rows, err := db.Pool.Query(`SELECT DISTINCT i.id, i.filename, i.stored_name
-		FROM images i WHERE i.case_id=$1 AND EXISTS (
-			SELECT 1 FROM faces f WHERE f.image_id=i.id AND EXISTS(
-				SELECT 1 FROM face_tags t WHERE t.face_id=f.id AND t.user_id=$2))`, caseID, u.ID)
+	rows, err := db.Pool.Query(`SELECT f.id, i.id, i.filename, i.stored_name, f.bbox_x, f.bbox_y, f.bbox_w, f.bbox_h
+		FROM faces f
+		JOIN images i ON i.id = f.image_id
+		WHERE i.case_id=$1 AND EXISTS (
+			SELECT 1 FROM face_tags t WHERE t.face_id=f.id AND t.user_id=$2)
+		ORDER BY i.filename, f.bbox_y, f.bbox_x`, caseID, u.ID)
 	if err != nil {
 		c.AbortWithStatus(500)
 		return
 	}
 	defer rows.Close()
-	type entry struct{ ID, Filename, Stored string }
-	var entries []entry
+	type fileEntry struct{ ID, Filename, Stored string }
+	var files []fileEntry
+	fileIdx := map[string]int{}
+	hits := []map[string]any{}
 	for rows.Next() {
-		var e entry
-		rows.Scan(&e.ID, &e.Filename, &e.Stored)
-		entries = append(entries, e)
+		var fid, imageID, filename, stored string
+		var bx, by, bw, bh int
+		if err := rows.Scan(&fid, &imageID, &filename, &stored, &bx, &by, &bw, &bh); err != nil {
+			continue
+		}
+		if _, ok := fileIdx[imageID]; !ok {
+			fileIdx[imageID] = len(files)
+			files = append(files, fileEntry{ID: imageID, Filename: filename, Stored: stored})
+		}
+		hits = append(hits, map[string]any{
+			"face_id":  fid,
+			"image_id": imageID,
+			"filename": filename,
+			"bbox":     [4]int{bx, by, bw, bh},
+		})
 	}
 
 	c.Header("Content-Type", "application/zip")
 	c.Header("Content-Disposition", fmt.Sprintf(`attachment; filename="facesearch_case_%s_tagged.zip"`, shortID(caseID)))
 	zw := zip.NewWriter(c.Writer)
 	defer zw.Close()
-	for _, e := range entries {
+	manifest := map[string]any{"case_id": caseID, "files": []map[string]any{}, "hits": hits}
+	for _, e := range files {
 		raw, err := os.ReadFile(filepath.Join(cfg.DataDir, "uploads", caseID, e.Stored))
 		if err != nil {
 			continue
 		}
-		w, _ := zw.Create(sanitizeFilename(e.Filename))
+		w, err := zw.Create(sanitizeFilename(e.Filename))
+		if err != nil {
+			continue
+		}
 		w.Write(raw)
+		fl, _ := manifest["files"].([]map[string]any)
+		manifest["files"] = append(fl, map[string]any{"filename": e.Filename, "image_id": e.ID})
 	}
+	mw, _ := zw.Create("manifest.json")
+	json.NewEncoder(mw).Encode(manifest)
 }

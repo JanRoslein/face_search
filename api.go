@@ -258,19 +258,19 @@ func APISearchGet(c *gin.Context) {
 		c.AbortWithStatusJSON(404, gin.H{"error": "not found"})
 		return
 	}
-	rows, _ := db.Pool.Query(`SELECT h.face_id, i.filename, c.title, f.bbox_x, f.bbox_y, f.bbox_w, f.bbox_h, h.score
+	rows, _ := db.Pool.Query(`SELECT h.face_id, i.id, i.filename, c.title, f.bbox_x, f.bbox_y, f.bbox_w, f.bbox_h, h.score
 		FROM search_hits h JOIN faces f ON f.id=h.face_id JOIN images i ON i.id=f.image_id JOIN cases c ON c.id=i.case_id
 		WHERE h.run_id=$1 ORDER BY h.score DESC`, runID)
 	hits := []map[string]any{}
 	if rows != nil {
 		defer rows.Close()
 		for rows.Next() {
-			var fid, file, ct string
+			var fid, imageID, file, ct string
 			var bx, by, bw, bh int
 			var sc float64
-			rows.Scan(&fid, &file, &ct, &bx, &by, &bw, &bh, &sc)
+			rows.Scan(&fid, &imageID, &file, &ct, &bx, &by, &bw, &bh, &sc)
 			hits = append(hits, map[string]any{
-				"face_id": fid, "filename": file, "case": ct, "bbox": [4]int{bx, by, bw, bh}, "score": round4(sc),
+				"face_id": fid, "image_id": imageID, "filename": file, "case": ct, "bbox": [4]int{bx, by, bw, bh}, "score": round4(sc),
 			})
 		}
 	}

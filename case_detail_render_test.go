@@ -19,6 +19,9 @@ func TestCaseDetailRendersAllImagesIncludingFailed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	oldI18n := i18n
+	i18n = st
+	defer func() { i18n = oldI18n }()
 	tmpl, err := loadTemplates("web/templates", st)
 	if err != nil {
 		t.Fatal(err)
@@ -27,7 +30,7 @@ func TestCaseDetailRendersAllImagesIncludingFailed(t *testing.T) {
 	cr := CaseRow{ID: "c1", Title: "T", Status: "ready", ImageCount: 2, FaceCount: 5, ProcessedCount: 2, FailedCount: 1, CreatedAt: now, IsOwner: true, OwnerName: "admin"}
 	images := []ImageRow{
 		{ID: "aaa", Filename: "faces_test.webp", Width: 740, Height: 512, SizeBytes: 1000, FaceCount: 5, Status: "done", URL: "/img/aaa"},
-		{ID: "bbb", Filename: "corrupt.jpg", Width: 0, Height: 0, SizeBytes: 518, FaceCount: 0, Status: "failed", FailReason: sql.NullString{"pipeline: python service 400: could not decode image", true}, URL: "/img/bbb"},
+		{ID: "bbb", Filename: "corrupt.jpg", Width: 0, Height: 0, SizeBytes: 518, FaceCount: 0, Status: "failed", FailReason: sql.NullString{String: "pipeline: python service 400: could not decode image", Valid: true}, URL: "/img/bbb"},
 	}
 	data := gin.H{
 		"Case":   cr,
